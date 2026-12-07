@@ -31,25 +31,29 @@
     .search-backdrop {
         position: absolute;
         inset: 0;
-        background: rgba(0, 0, 0, 0.4);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        animation: fadeIn 0.2s ease-out;
+        background: rgba(9, 9, 11, 0.35);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        animation: fadeIn 0.18s var(--ease-out-quart, ease-out);
+    }
+
+    html.dark .search-backdrop {
+        background: rgba(0, 0, 0, 0.6);
     }
 
     .search-content {
         position: relative;
         width: 100%;
-        max-width: 640px;
-        background: var(--c-bg);
-        border: 1px solid var(--c-border-color);
-        border-radius: 12px;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0,0,0,0.05);
+        max-width: 620px;
+        background: var(--c-surface-elevated);
+        border: 1px solid var(--c-border-strong);
+        border-radius: var(--radius-lg, 14px);
+        box-shadow: var(--shadow-md);
         overflow: hidden;
         margin: 0 1rem;
         display: flex;
         flex-direction: column;
-        animation: slideIn 0.2s ease-out;
+        animation: slideIn 0.2s var(--ease-spring, ease-out);
     }
 
     @keyframes fadeIn {
@@ -277,7 +281,16 @@
     }
 
     html.dark .search-content {
-        background: #0a0a0a;
+        background: var(--c-surface-elevated);
+    }
+
+    @media (max-width: 640px) {
+        .search-footer-left {
+            display: none;
+        }
+        .search-footer {
+            justify-content: flex-end;
+        }
     }
 </style>
 
@@ -304,7 +317,7 @@
     </div>
 </div>
 
-<script src="{{ '/pagefind/pagefind-ui.js' | url }}"></script>
+<script src="{{ '/pagefind/pagefind-ui.js' | url }}" defer></script>
 <script>
     let pagefindUI;
     const searchDialog = document.getElementById('search-dialog');

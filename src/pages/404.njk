@@ -1,11 +1,94 @@
 ---
-title: Oops! Not Found
-layout: base
+title: 404 - Page Not Found
+layout: base.njk
 permalink: /404.html
 eleventyExcludeFromCollections: true
 ---
 
-<div class="not-found">
-    <h1>404</h1>
-    <p>Oops. Page not Found,  <a href="{{ '/' | url }}">Go home</a>.</p>
-</div>
+<section class="not-found">
+    <p class="not-found-code">404</p>
+    <h1 class="not-found-title">Page not found</h1>
+    <p class="not-found-desc">页面不存在或已被移动。</p>
+    <div class="not-found-actions">
+        <a href="{{ '/' | url }}" class="not-found-btn primary">返回首页</a>
+        <button
+            type="button"
+            onclick="openSearch()"
+            class="not-found-btn"
+        >搜索文章</button>
+    </div>
+</section>
+
+<style>
+  .not-found {
+    padding: 4.5rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .not-found-code {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--fg-muted);
+  }
+
+  .not-found-title {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 660;
+    letter-spacing: -0.03em;
+    color: var(--fg-deeper);
+  }
+
+  .not-found-desc {
+    margin: 0.5rem 0 1.75rem;
+    font-size: 0.92rem;
+    color: var(--fg-muted);
+  }
+
+  .not-found-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .not-found-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 0.9rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-surface-elevated);
+    color: var(--fg-deeper);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      transform 0.15s ease;
+  }
+
+  .not-found-btn:hover {
+    background: var(--c-hover-bg);
+  }
+
+  .not-found-btn:active {
+    transform: scale(0.97);
+  }
+
+  .not-found-btn.primary {
+    background: var(--fg-deeper);
+    border-color: var(--fg-deeper);
+    color: var(--c-bg);
+  }
+
+  .not-found-btn.primary:hover {
+    opacity: 0.88;
+  }
+</style>

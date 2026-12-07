@@ -1,320 +1,366 @@
 @import 'normalize.css';
 
 /* ========================================
-   颜色系统 - Design Tokens
+   Design System — Precision Minimalist Tokens
    ======================================== */
 :root {
-  /* 背景色 */
-  --c-bg: #fff;
-  --c-scrollbar: #eee;
-  --c-scrollbar-hover: #bbb;
-  --c-border-color: #ddd;
+  /* Surfaces */
+  --c-bg: #fcfcfc;
+  --c-surface: #f4f4f5;
+  --c-surface-elevated: #ffffff;
+  --c-scrollbar: rgba(24, 24, 27, 0.08);
+  --c-scrollbar-hover: rgba(24, 24, 27, 0.18);
 
-  /* 文本色 */
-  --c-color: #000;
-  --fg: #333;
-  --fg-deep: #1a1a1a;
-  --fg-deeper: #000;
+  /* Borders & Hairlines */
+  --c-border-color: rgba(24, 24, 27, 0.08);
+  --c-border-strong: rgba(24, 24, 27, 0.15);
 
-  /* Primary - 主色（蓝色） */
-  --primary-color: #007bff;
-  --primary-hover: #0056b3;
-  --primary-muted: rgba(0, 123, 255, 0.1);
+  /* Typography Scale */
+  --c-color: #18181b;
+  --fg: #3f3f46;
+  --fg-muted: #71717a;
+  --fg-subtle: #a1a1aa;
+  --fg-deep: #18181b;
+  --fg-deeper: #09090b;
 
-  /* Secondary - 辅助色（灰色） */
-  --secondary-color: #6c757d;
-  --secondary-hover: #545b62;
-  --secondary-muted: rgba(108, 117, 125, 0.1);
+  /* Interactive & Accent (Restrained Slate-Blue) */
+  --primary-color: #18181b;
+  --primary-hover: #09090b;
+  --primary-muted: rgba(24, 24, 27, 0.06);
+  --accent-color: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-muted: rgba(37, 99, 235, 0.08);
+  --c-hover-bg: rgba(24, 24, 27, 0.04);
 
-  /* Accent - 强调色（绿色） */
-  --accent-color: #28a745;
-  --accent-hover: #218838;
-  --accent-muted: rgba(40, 167, 69, 0.1);
+  /* Semantic */
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #2563eb;
 
-  /* Semantic - 语义色 */
-  --success: #28a745;
-  --warning: #ffc107;
-  --error: #dc3545;
-  --info: #17a2b8;
+  /* Links */
+  --link-color: var(--fg-deep);
+  --hover-color: var(--fg-deeper);
+  --active-color: var(--fg-deeper);
 
-  /* 链接色（保持向后兼容） */
-  --link-color: var(--primary-color);
-  --hover-color: var(--primary-hover);
+  /* Layout Shell */
+  --nav-height: 3.35rem;
+  --shell-max-width: 960px;
+
+  /* Radius Lock */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.03);
+  --shadow-sm: 0 1px 3px rgba(9, 9, 11, 0.05), 0 1px 2px rgba(9, 9, 11, 0.03);
+  --shadow-md: 0 12px 32px -8px rgba(9, 9, 11, 0.08), 0 2px 6px -1px rgba(9, 9, 11, 0.04);
+
+  /* Font Stacks */
+  --font-sans:
+    'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC',
+    'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono:
+    'Geist Mono', 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo,
+    Monaco, Consolas, 'Liberation Mono', monospace;
+
+  /* Motion */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.dark {
-  /* 背景色 */
-  --c-bg: #111113;
-  --c-scrollbar: #1a1a1c;
-  --c-scrollbar-hover: #2a2a2e;
-  --c-border-color: #2a2a2e;
+  /* Surfaces */
+  --c-bg: #0a0a0c;
+  --c-surface: #121216;
+  --c-surface-elevated: #16161b;
+  --c-scrollbar: rgba(255, 255, 255, 0.08);
+  --c-scrollbar-hover: rgba(255, 255, 255, 0.18);
 
-  /* 文本色 */
-  --c-color: #ececec;
-  --fg: #d0d0d0;
-  --fg-deep: #e8e8e8;
-  --fg-deeper: #fff;
+  /* Borders & Hairlines */
+  --c-border-color: rgba(255, 255, 255, 0.075);
+  --c-border-strong: rgba(255, 255, 255, 0.14);
 
-  /* Primary - 主色（亮蓝色） */
-  --primary-color: #4dabf7;
-  --primary-hover: #74c0fc;
-  --primary-muted: rgba(77, 171, 247, 0.15);
+  /* Typography Scale */
+  --c-color: #ededef;
+  --fg: #b4b4bc;
+  --fg-muted: #8a8a93;
+  --fg-subtle: #52525b;
+  --fg-deep: #e4e4e7;
+  --fg-deeper: #fafafa;
 
-  /* Secondary - 辅助色（亮灰色） */
-  --secondary-color: #adb5bd;
-  --secondary-hover: #ced4da;
-  --secondary-muted: rgba(173, 181, 189, 0.15);
+  /* Interactive & Accent */
+  --primary-color: #ededef;
+  --primary-hover: #ffffff;
+  --primary-muted: rgba(255, 255, 255, 0.07);
+  --accent-color: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-muted: rgba(96, 165, 250, 0.12);
+  --c-hover-bg: rgba(255, 255, 255, 0.045);
 
-  /* Accent - 强调色（亮绿色） */
-  --accent-color: #51cf66;
-  --accent-hover: #69db7c;
-  --accent-muted: rgba(81, 207, 102, 0.15);
+  /* Semantic */
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --info: #60a5fa;
 
-  /* Semantic - 语义色 */
-  --success: #51cf66;
-  --warning: #ffd43b;
-  --error: #ff6b6b;
-  --info: #4dabf7;
+  /* Links */
+  --link-color: var(--fg-deep);
+  --hover-color: var(--fg-deeper);
+  --active-color: #ffffff;
 
-  /* 链接色（保持向后兼容） */
-  --link-color: var(--primary-color);
-  --hover-color: var(--primary-hover);
+  /* Shadows */
+  --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 44px -12px rgba(0, 0, 0, 0.65);
 }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: var(--c-border-color);
+}
+
 html {
   font-size: 16px;
   line-height: 1.75;
   position: relative;
   background-color: var(--c-bg);
   color: var(--c-color);
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: scroll;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   transition:
-    color 0.3s ease,
-    background-color 0.3s ease;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    Segoe UI,
-    Roboto,
-    Helvetica Neue,
-    Arial,
-    Noto Sans,
-    sans-serif,
-    'Apple Color Emoji',
-    'Segoe UI Emoji',
-    Segoe UI Symbol,
-    'Noto Color Emoji';
-}
-
-.site-signature {
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--fg);
-  opacity: 0.5;
-  margin-top: 10em;
-  margin-bottom: 1em;
-}
-
-/* a 链接主题 */
-/* a 链接主题 */
-/* 链接颜色已在颜色系统中定义，这里添加额外的链接状态色 */
-:root {
-  --active-color: #004080;
-}
-html.dark {
-  --active-color: #222222;
-}
-
-/* 正常链接颜色 */
-a {
-  text-underline-offset: 4px;
-  color: var(--link-color);
-}
-
-/* 鼠标悬停时的链接颜色 */
-a:hover {
-  color: var(--hover-color);
-}
-
-/* 链接被点击后的颜色 */
-a:active {
-  color: var(--active-color);
-}
-
-/* 已访问链接保持默认颜色 */
-a:visited {
-  color: inherit;
+    color 0.25s var(--ease-out-quart),
+    background-color 0.25s var(--ease-out-quart);
 }
 
 body {
   padding: 0;
   margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-image: radial-gradient(
+    ellipse 80% 36% at 50% -8%,
+    rgba(24, 24, 27, 0.025),
+    transparent 70%
+  );
 }
 
+html.dark body {
+  background-image: radial-gradient(
+    ellipse 80% 36% at 50% -8%,
+    rgba(255, 255, 255, 0.032),
+    transparent 70%
+  );
+}
+
+::selection {
+  background: rgba(24, 24, 27, 0.12);
+  color: var(--fg-deeper);
+}
+
+html.dark ::selection {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+a {
+  text-underline-offset: 4px;
+  color: var(--link-color);
+  transition: color 0.18s ease;
+}
+
+a:hover {
+  color: var(--hover-color);
+}
+
+a:active {
+  color: var(--active-color);
+}
+
+/* Main Content Layout */
 #main-content {
-  padding: 1.5rem;
-  margin: auto;
+  flex: 1;
+  width: 100%;
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
 }
 
-/* iPad Air/Pro 和较小笔记本 */
-@media (min-width: 768px) {
-  #main-content {
-    width: 85%;
-    max-width: 65ch;
-  }
-}
-
-/* MacBook Pro 14/16 和 1080p 显示器 */
 @media (min-width: 1024px) {
   #main-content {
-    width: calc(100% - 240px);
     max-width: 70ch;
+    padding: 3rem 1.5rem 5rem;
   }
 }
 
-/* 较大显示器 2K */
 @media (min-width: 1440px) {
   #main-content {
-    width: calc(100% - 340px);
-    max-width: 75ch;
+    max-width: 72ch;
   }
-}
-
-/* 4K 显示器 */
-@media (min-width: 2560px) {
-  #main-content {
-    max-width: 80ch;
-  }
-}
-*,
-:before,
-:after {
-  border-width: 0;
-  border-style: solid;
-  border-color: #7d7d7d4d;
 }
 
 li {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
 }
 
+/* Post Meta Bar */
 .post-meta {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 0.4em;
-  margin: 0.5em 0;
-  font-size: 0.875rem;
-  color: var(--c-color);
-  opacity: 0.5;
+  gap: 0.5em;
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 .meta-sep {
-  opacity: 0.4;
+  color: var(--fg-subtle);
 }
 
-@media (max-width: 768px) {
-  .post-meta {
-    justify-content: flex-start;
-  }
+#busuanzi_container_page_pv:has(#busuanzi_value_page_pv:empty),
+#busuanzi_container_site_pv:has(#busuanzi_value_site_pv:empty) {
+  display: none !important;
 }
 
-/* table start */
-
-table,
-th,
-td {
-  border: thin solid var(--c-border-color);
-  border-collapse: collapse;
-  padding: 0.4rem;
-}
-
+/* Tables */
 .table-wrapper {
   overflow-x: auto;
+  margin: 1.75rem 0;
+  border: 1px solid var(--c-border-color);
+  border-radius: var(--radius-md);
 }
 
-/* table end */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
 
-/* scroll-bar */
+th,
+td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--c-border-color);
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+/* Subtle Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
-}
-
-::-webkit-scrollbar:horizontal {
   height: 6px;
 }
 
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
   background: transparent;
-  border-radius: 10px;
-  background-image: linear-gradient(to right, transparent calc(50% - 1px), rgba(0, 0, 0, 0.08) calc(50% - 1px), rgba(0, 0, 0, 0.08) calc(50% + 1px), transparent calc(50% + 1px));
-}
-
-::-webkit-scrollbar-track:horizontal {
-  background-image: linear-gradient(to bottom, transparent calc(50% - 1px), rgba(0, 0, 0, 0.08) calc(50% - 1px), rgba(0, 0, 0, 0.08) calc(50% + 1px), transparent calc(50% + 1px));
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 10px;
+  background: var(--c-scrollbar);
+  border-radius: var(--radius-pill);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--c-scrollbar-hover);
 }
 
-html.dark ::-webkit-scrollbar-track,
-html.dark ::-webkit-scrollbar-corner {
-  background-image: linear-gradient(to right, transparent calc(50% - 1px), rgba(255, 255, 255, 0.1) calc(50% - 1px), rgba(255, 255, 255, 0.1) calc(50% + 1px), transparent calc(50% + 1px));
-}
-
-html.dark ::-webkit-scrollbar-track:horizontal {
-  background-image: linear-gradient(to bottom, transparent calc(50% - 1px), rgba(255, 255, 255, 0.1) calc(50% - 1px), rgba(255, 255, 255, 0.1) calc(50% + 1px), transparent calc(50% + 1px));
-}
-
-html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-html.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
+/* Color Mode Avatar Switch */
 #color-mode {
-  width: 30px;
-  height: 30px;
-  border-radius: 100%;
-  background-color: #000;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border-color);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition:
-    color 0.3s ease,
-    background-color 0.3s ease;
   padding: 2px;
-  border: none;
   overflow: hidden;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition:
+    transform 0.2s var(--ease-spring),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+#color-mode:hover {
+  border-color: var(--c-border-strong);
+  transform: scale(1.06);
+}
+
+#color-mode:active {
+  transform: scale(0.95);
 }
 
 #color-mode img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: var(--radius-pill);
   display: none;
 }
 
 #color-mode img[src] {
   display: block;
+}
+
+/* Reading Progress Hairline (Pure CSS Scroll-Driven) */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  z-index: 1200;
+  pointer-events: none;
+  background: transparent;
+}
+
+.reading-progress-bar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading-progress-bar {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--fg-deeper);
+    opacity: 0.7;
+    transform-origin: 0 50%;
+    animation: reading-scroll-progress linear both;
+    animation-timeline: scroll(root);
+  }
+
+  @keyframes reading-scroll-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

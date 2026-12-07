@@ -6,7 +6,7 @@
         <div class="info">
             {# 计算预计阅读时间 #}
             <span> {{ post.templateContent | readingTime }} /</span>
-            <time datetime="{{ post.date }}">#{{ post.date | formatDate }}</time>
+            <time datetime="{{ post.date | isoDate }}">#{{ post.date | formatDate }}</time>
         </div>
     </li>
     {% endfor %}

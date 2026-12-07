@@ -1,70 +1,236 @@
+/* ========================================
+   Homepage — Editorial Intro & Year Ledger
+   ======================================== */
+
 #homepage {
-  li {
-    /* white-space: nowrap; */
-  }
-  a {
-    /* max-width: 27ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    display: inline-block; */
+  padding-top: 0.5rem;
+}
+
+.home-intro {
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--c-border-color);
+}
+
+.home-title {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--fg-deeper);
+}
+
+.home-subtitle {
+  margin: 0.45rem 0 0;
+  font-size: 0.925rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+  max-width: 48ch;
+}
+
+/* Asymmetric Year-Grouped Ledger */
+.year-ledger {
+  display: flex;
+  flex-direction: column;
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+  transition: opacity 0.22s var(--ease-out-quart);
+}
+
+.ledger-row.is-year-start:not(:first-child) {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--c-border-color);
+}
+
+.ledger-year {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  padding-top: 0.55rem;
+}
+
+.ledger-link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  margin: 0 -0.7rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: var(--fg-deep);
+  min-width: 0;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.ledger-title {
+  font-size: 0.95rem;
+  font-weight: 480;
+  line-height: 1.5;
+  color: var(--fg-deep);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+
+.ledger-leader {
+  flex: 1;
+  min-width: 1rem;
+  height: 1px;
+  background-color: var(--c-border-color);
+  opacity: 0.65;
+  align-self: center;
+  transition:
+    opacity 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.ledger-date {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.18s ease;
+}
+
+/* Spotlight Hover Dimming (Desktop Pointer Only) */
+@media (hover: hover) {
+  .year-ledger:hover .ledger-row {
+    opacity: 0.52;
   }
 
-  header {
-    margin-bottom: 2em;
+  .year-ledger:hover .ledger-row:hover {
+    opacity: 1;
   }
 
-  header p {
-    color: var(--fg);
-    opacity: 0.5;
-    margin: 0;
-    font-size: 0.875rem;
+  .ledger-link:hover {
+    background-color: var(--c-hover-bg);
   }
 
-  h2 {
-    margin: 0.5em 0 1em 0;
+  .ledger-link:hover .ledger-title {
+    color: var(--fg-deeper);
   }
 
-  p#more-posts {
-    display: block;
-    border: 1px solid var(--c-border-color);
-    border-radius: 10px;
-    padding: 1em;
-    text-align: left;
+  .ledger-link:hover .ledger-leader {
+    opacity: 1;
+    background-color: var(--c-border-strong);
   }
-  /* p#more-posts a::after{
-    content: '🡥';
-    width: 1em;
-    height: 1em;
-    margin-left: .2em;
-    display: inline-block;
-  } */
 
-  time {
-    font-size: 0.875em;
-    color: #b6b6b6;
-  }
-  .banner-image {
-    margin: 1em 0;
+  .ledger-link:hover .ledger-date {
+    color: var(--fg-deep);
   }
 }
 
-@media (max-width: 640px) {
-  #homepage header {
-    text-align: center;
+/* Subtle Staggered Entrance */
+@media (prefers-reduced-motion: no-preference) {
+  .ledger-row {
+    animation: ledger-enter 0.42s var(--ease-out-quart) backwards;
+  }
+
+  .ledger-row:nth-child(1) { animation-delay: 0.02s; }
+  .ledger-row:nth-child(2) { animation-delay: 0.04s; }
+  .ledger-row:nth-child(3) { animation-delay: 0.06s; }
+  .ledger-row:nth-child(4) { animation-delay: 0.08s; }
+  .ledger-row:nth-child(5) { animation-delay: 0.1s; }
+  .ledger-row:nth-child(6) { animation-delay: 0.12s; }
+  .ledger-row:nth-child(7) { animation-delay: 0.14s; }
+  .ledger-row:nth-child(8) { animation-delay: 0.16s; }
+
+  @keyframes ledger-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
-p#more-posts a:not(.header-anchor)::after {
-  content: '';
-  width: 0.85em;
-  height: 0.85em;
-  margin-left: 0.15em;
+.home-more {
+  margin-top: 2.25rem;
+  padding-left: 5.25rem;
+}
+
+.home-more-link {
   display: inline-flex;
-  background: currentColor;
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="black" d="m16 8.4l-8.9 8.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7L14.6 7H7q-.425 0-.712-.288T6 6t.288-.712T7 5h10q.425 0 .713.288T18 6v10q0 .425-.288.713T17 17t-.712-.288T16 16z"/></svg>') no-repeat center center;
-  -webkit-mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="black" d="m16 8.4l-8.9 8.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7L14.6 7H7q-.425 0-.712-.288T6 6t.288-.712T7 5h10q.425 0 .713.288T18 6v10q0 .425-.288.713T17 17t-.712-.288T16 16z"/></svg>') no-repeat center center;
-  mask-size: contain;
-  -webkit-mask-size: contain;
-  opacity: 0.5;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-decoration: none;
+  padding: 0.35rem 0;
+  transition: color 0.18s ease;
+}
+
+.home-more-link svg {
+  transition: transform 0.2s var(--ease-spring);
+}
+
+.home-more-link:hover {
+  color: var(--fg-deeper);
+}
+
+.home-more-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Mobile Collapse */
+@media (max-width: 640px) {
+  .home-intro {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .ledger-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .ledger-year {
+    padding-top: 0;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  .ledger-year:empty {
+    display: none;
+  }
+
+  .ledger-link {
+    padding: 0.5rem 0.45rem;
+    margin: 0 -0.45rem;
+  }
+
+  .ledger-title {
+    white-space: normal;
+  }
+
+  .ledger-leader {
+    display: none;
+  }
+
+  .ledger-date {
+    margin-left: auto;
+    padding-left: 0.5rem;
+  }
+
+  .home-more {
+    padding-left: 0;
+  }
 }

@@ -4,9 +4,14 @@ layout: base.njk
 permalink: /hikes/
 ---
 
-<link rel="stylesheet" href="{{ '/css/hikes.css' | url }}">
-
 <section class="hikes-page" data-pagefind-body>
+    <header class="page-header hikes-header">
+        <div class="page-header-row">
+            <h1 class="page-title">Hikes</h1>
+            <span class="page-count">{{ collections.hikeList.length }} routes</span>
+        </div>
+    </header>
+
     <div class="hikes-grid">
         {% for hike in collections.hikeList %}
         <a href="{{ hike.url }}" class="hike-card">
@@ -22,31 +27,32 @@ permalink: /hikes/
                     <path
                         d="M0 90 Q50 40 100 70 T200 50 V120 H0Z"
                         fill="currentColor"
-                        opacity="0.15"
+                        opacity="0.12"
                     />
                     <path
                         d="M0 100 Q60 60 120 80 T200 70 V120 H0Z"
                         fill="currentColor"
-                        opacity="0.1"
+                        opacity="0.08"
                     />
                 </svg>
                 {% endif %}
+                {% if hike.data.location %}
+                <span class="hike-location-badge">{{ hike.data.location }}</span>
+                {% endif %}
             </div>
             <div class="hike-info">
-                <h2 class="hike-title">{{ hike.data.title }}</h2>
+                <div class="hike-title-row">
+                    <h2 class="hike-title">{{ hike.data.title }}</h2>
+                    <time class="hike-date" datetime="{{ hike.date | isoDate }}">{{ hike.date | date('YYYY-MM-DD') }}</time>
+                </div>
                 {% if hike.data.route %}
                 <p class="hike-route">{{ hike.data.route | join(' · ') }}</p>
                 {% endif %}
-                {% if hike.data.location or hike.data.distance %}
+                {% if hike.data.distance or hike.data.elevation or hike.data.duration %}
                 <div class="hike-meta">
-                    {% if hike.data.location %}<span>{{ hike.data.location }}</span>{% endif %}
-                    <time datetime="{{ hike.date }}">{{ hike.date | formatDate }}</time>
                     {% if hike.data.distance %}<span>{{ hike.data.distance }} km</span>{% endif %}
                     {% if hike.data.elevation %}<span>↑ {{ hike.data.elevation }} m</span>{% endif %}
-                </div>
-                {% else %}
-                <div class="hike-meta">
-                    <time datetime="{{ hike.date }}">{{ hike.date | formatDate }}</time>
+                    {% if hike.data.duration %}<span>{{ hike.data.duration }}</span>{% endif %}
                 </div>
                 {% endif %}
             </div>

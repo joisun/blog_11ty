@@ -1,82 +1,84 @@
 ---
 layout: base.njk
-title: 标签
+title: Tags
 permalink: /tags/
 ---
 
-<a
-    id="back-to-tags"
-    style="display: none;"
-    href="javascript:void(0);"
-    onclick="showAllTags()"
-    class="nav-link"
-    aria-label="Back to all tags"
->
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-    >
-        <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M10 19l-7-7m0 0l7-7m-7 7h18"
-        />
-    </svg>
-    <span>All Tags</span>
-</a>
+<section class="tags-page">
+    <header class="page-header">
+        <div class="page-header-row">
+            <div class="tags-header-left">
+                <button
+                    id="back-to-tags"
+                    style="display: none;"
+                    onclick="showAllTags()"
+                    class="tags-back-btn"
+                    aria-label="Back to all tags"
+                    type="button"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                        />
+                    </svg>
+                    <span>All tags</span>
+                </button>
+                <h1 id="tags-heading" class="page-title">Tags</h1>
+            </div>
+            <span id="tags-count" class="page-count">{{ collections.tagList.length }} tags</span>
+        </div>
+    </header>
 
-<div class="tags-container">
-    {# 标签云区域 #}
-    <div id="tag-cloud" class="tag-cloud">
-        {% set tagsByCount = [] %}
-        {% for tag in collections.tagList %}
-        {% set tagObj = { "name": tag, "count": collections[tag].length } %}
-        {% set tagsByCount = (tagsByCount.push(tagObj), tagsByCount) %}
-        {% endfor %}
-        {% set sortedTags = tagsByCount | sort(false, false, "count") | reverse %}
-        {% for tagObj in sortedTags %}
-        <a
-            href="javascript:void(0);"
-            onclick="filterByTag('{{ tagObj.name }}')"
-            class="tag-item"
-            data-count="{{ tagObj.count }}"
-            data-tag="{{ tagObj.name }}"
-        >{{ tagObj.name }}<sup class="tag-count">{{ tagObj.count }}</sup></a>
-        {% endfor %}
+    <div class="tags-container">
+        <div id="tag-cloud" class="tag-cloud">
+            {% set tagsByCount = [] %}
+            {% for tag in collections.tagList %}
+            {% set tagObj = { "name": tag, "count": collections[tag].length } %}
+            {% set tagsByCount = (tagsByCount.push(tagObj), tagsByCount) %}
+            {% endfor %}
+            {% set sortedTags = tagsByCount | sort(false, false, "count") | reverse %}
+            {% for tagObj in sortedTags %}
+            <a
+                href="javascript:void(0);"
+                onclick="filterByTag({{ tagObj.name | dump }})"
+                class="tag-item"
+                data-count="{{ tagObj.count }}"
+                data-tag="{{ tagObj.name }}"
+            >{{ tagObj.name }}<sup class="tag-count">{{ tagObj.count }}</sup></a>
+            {% endfor %}
+        </div>
+
+        <div
+            id="tag-posts"
+            class="tag-posts"
+            style="display: none;"
+        >
+            <div id="posts-list"></div>
+        </div>
     </div>
-    {# 文章列表区域 #}
-    <div
-        id="tag-posts"
-        class="tag-posts"
-        style="display: none;"
-    >
-        <div id="tag-title"></div>
-        <div id="posts-list"></div>
-    </div>
-</div>
+</section>
 
 <script src="/assets/js/tag-cloud.js"></script>
 <script>
-  const allPosts = [{% for tag in collections.tagList %}{% for post in collections[tag] %}{
-          title: {{ post.data.title | dump | safe }},
+  const totalTagsCount = {{ collections.tagList.length }};
+  const allPosts = [{% for post in collections.posts %}{
+          title: {{ (post.data.title or '') | dump | safe }},
           url: {{ post.url | url | dump | safe }},
-          date: {{ post.date | dump | safe }},
-          tags: {{ post.data.tags | dump | safe }},
-          excerpt: {{ post.templateContent | striptags | truncate(150) | dump | safe }}
-        }
-        {% if not loop.last or not loop.parent.last %},{% endif %}{% endfor %}{% endfor %}];
-
-  function uniquePosts(posts) {
-    const seen = new Set();
-    return posts.filter(post => {
-      if (seen.has(post.url)) return false;
-      seen.add(post.url);
-      return true;
-    });
-  }
+          date: {{ (post.date | isoDate) | dump | safe }},
+          tags: {{ (post.data.tags or []) | dump | safe }},
+          excerpt: {{ (post.templateContent or '') | striptags | truncate(120) | dump | safe }}
+        }{% if not loop.last %},{% endif %}{% endfor %}];
 
   let destroyCloud = null;
 
@@ -88,18 +90,17 @@ permalink: /tags/
     document.getElementById('tag-cloud').style.display = '';
     document.getElementById('tag-posts').style.display = 'none';
     document.getElementById('back-to-tags').style.display = 'none';
+    document.getElementById('tags-heading').textContent = 'Tags';
+    document.getElementById('tags-count').textContent = `${totalTagsCount} tags`;
 
     document.querySelectorAll('.tag-item').forEach(link => link.classList.remove('active'));
-    localStorage.setItem('_HISTORY', JSON.stringify([location.origin + location.pathname]));
 
-    // Re-init cloud
     if (!destroyCloud) {
       destroyCloud = initTagCloud(document.getElementById('tag-cloud'));
     }
   }
 
   function filterByTag(tagName) {
-    // Destroy cloud before hiding
     if (destroyCloud) {
       destroyCloud();
       destroyCloud = null;
@@ -112,36 +113,68 @@ permalink: /tags/
     document.getElementById('tag-cloud').style.display = 'none';
     document.getElementById('tag-posts').style.display = 'block';
     document.getElementById('back-to-tags').style.display = 'inline-flex';
+    document.getElementById('tags-heading').textContent = `#${tagName}`;
 
     document.querySelectorAll('.tag-item').forEach(link => {
       link.classList.toggle('active', link.getAttribute('data-tag') === tagName);
     });
 
-    document.getElementById('tag-title').innerHTML = `<h2>${tagName}</h2>`;
-
-    const filteredPosts = uniquePosts(
-      allPosts.filter(post => post.tags && post.tags.includes(tagName))
-    );
+    const filteredPosts = allPosts.filter(post => post.tags && post.tags.includes(tagName));
+    document.getElementById('tags-count').textContent = `${filteredPosts.length} posts`;
 
     const postsListElement = document.getElementById('posts-list');
+    postsListElement.textContent = '';
     if (filteredPosts.length === 0) {
-      postsListElement.innerHTML = '<p>没有找到相关文章</p>';
+      const empty = document.createElement('p');
+      empty.className = 'tags-empty';
+      empty.textContent = 'No posts found under this tag.';
+      postsListElement.appendChild(empty);
       return;
     }
 
-    filteredPosts.sort((a, b) => new Date(b.date) - new Date(a.date));
+    const ul = document.createElement('ul');
+    ul.className = 'filtered-posts';
+    filteredPosts.forEach(post => {
+      const li = document.createElement('li');
+      li.className = 'filtered-item';
 
-    postsListElement.innerHTML = '<ul class="filtered-posts">' +
-      filteredPosts.map(post =>
-        `<li><a href="${post.url}">${post.title}</a><div class="post-excerpt">${post.excerpt}</div></li>`
-      ).join('') + '</ul>';
+      const a = document.createElement('a');
+      a.className = 'filtered-link';
+      a.href = post.url;
 
-    localStorage.setItem('_HISTORY', JSON.stringify([location.origin + location.pathname + location.search]));
+      const topRow = document.createElement('div');
+      topRow.className = 'filtered-row';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'filtered-title';
+      titleSpan.textContent = post.title;
+
+      const leaderSpan = document.createElement('span');
+      leaderSpan.className = 'filtered-leader';
+      leaderSpan.setAttribute('aria-hidden', 'true');
+
+      const dateEl = document.createElement('time');
+      dateEl.className = 'filtered-date';
+      dateEl.dateTime = post.date;
+      dateEl.textContent = post.date;
+
+      topRow.append(titleSpan, leaderSpan, dateEl);
+      a.appendChild(topRow);
+
+      if (post.excerpt) {
+        const excerpt = document.createElement('p');
+        excerpt.className = 'post-excerpt';
+        excerpt.textContent = post.excerpt;
+        a.appendChild(excerpt);
+      }
+
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    postsListElement.appendChild(ul);
   }
 
-  // 3D Tag Cloud Engine
   document.addEventListener('DOMContentLoaded', function () {
-    // URL param check — if filtering, skip cloud animation
     const urlParams = new URLSearchParams(window.location.search);
     const tagName = urlParams.get('name');
     if (tagName) {
@@ -153,23 +186,49 @@ permalink: /tags/
 </script>
 
 <style>
-  .tags-title {
-    padding: 2rem 0 1rem;
+  .tags-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .tags-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 28px;
+    padding: 0 0.6rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--c-border-color);
+    background: var(--c-surface);
+    color: var(--fg-muted);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      color 0.18s ease,
+      border-color 0.18s ease,
+      background-color 0.18s ease;
+  }
+
+  .tags-back-btn:hover {
+    color: var(--fg-deeper);
+    border-color: var(--c-border-strong);
+    background: var(--c-surface-elevated);
   }
 
   .tags-container {
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 1rem;
-    width: 98%;
+    width: 100%;
   }
 
-  /* 3D Tag Cloud */
   .tag-cloud {
     position: relative;
     width: 100%;
     height: 360px;
-    margin-bottom: 2rem;
+    margin-bottom: 1rem;
     overflow: hidden;
     cursor: grab;
     visibility: hidden;
@@ -177,13 +236,13 @@ permalink: /tags/
 
   @media (min-width: 500px) {
     .tag-cloud {
-      height: 520px;
+      height: 480px;
     }
   }
 
   @media (min-width: 768px) {
     .tag-cloud {
-      height: 580px;
+      height: 520px;
     }
   }
 
@@ -193,14 +252,16 @@ permalink: /tags/
     left: 0;
     white-space: nowrap;
     text-decoration: none;
-    color: var(--c-color);
+    color: var(--fg-deep);
     cursor: pointer;
     user-select: none;
     will-change: transform, opacity;
-    transition: color 0.15s ease;
+    transition:
+      color 0.16s ease,
+      background-color 0.16s ease;
     border-bottom: none !important;
-    padding: 0.2em 0.4em;
-    border-radius: 4px;
+    padding: 0.22em 0.48em;
+    border-radius: var(--radius-sm);
   }
 
   .tag-item::after {
@@ -210,37 +271,31 @@ permalink: /tags/
   @media (hover: hover) {
     .tag-item:hover {
       color: var(--fg-deeper);
-      background: rgba(0, 0, 0, 0.04);
+      background: var(--c-hover-bg);
     }
-    html.dark .tag-item:hover {
-      background: rgba(255, 255, 255, 0.08);
-    }
-  }
-
-  .tag-item.active {
-    text-decoration: underline;
-    text-underline-offset: 4px;
   }
 
   .tag-count {
-    font-size: 0.7em;
-    opacity: 0.55;
+    font-family: var(--font-mono);
+    font-size: 0.65em;
+    color: var(--fg-subtle);
     font-weight: 400;
-    margin-left: 0.1em;
+    margin-left: 0.2em;
     vertical-align: super;
     line-height: 1;
   }
 
-  /* prefers-reduced-motion: static fallback */
   @media (prefers-reduced-motion: reduce) {
     .tag-cloud {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.4rem 1rem;
-      justify-content: center;
+      gap: 0.45rem 0.85rem;
+      justify-content: flex-start;
       align-items: baseline;
       height: auto;
+      visibility: visible;
     }
+
     .tag-item {
       position: static;
       transform: none !important;
@@ -248,26 +303,81 @@ permalink: /tags/
     }
   }
 
-  /* 文章列表 */
   .filtered-posts {
     list-style: none;
     padding: 0;
+    margin: 0;
   }
-  .filtered-posts li {
-    margin-bottom: 1.5rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--c-border-color);
+
+  .filtered-item {
+    margin: 0;
   }
-  .filtered-posts a {
-    font-size: 1.1rem;
-    font-weight: 600;
+
+  .filtered-link {
+    display: block;
+    padding: 0.7rem 0.7rem;
+    margin: 0 -0.7rem;
+    border-radius: var(--radius-sm);
     text-decoration: none;
-    color: var(--c-color);
+    transition: background-color 0.18s ease;
   }
+
+  .filtered-link:hover {
+    background-color: var(--c-hover-bg);
+  }
+
+  .filtered-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .filtered-title {
+    font-size: 0.96rem;
+    font-weight: 520;
+    color: var(--fg-deeper);
+    min-width: 0;
+  }
+
+  .filtered-leader {
+    flex: 1;
+    min-width: 1rem;
+    height: 1px;
+    background: var(--c-border-color);
+    align-self: center;
+  }
+
+  .filtered-date {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
   .post-excerpt {
-    margin-top: 0.5rem;
+    margin: 0.3rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--fg-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .tags-empty {
+    color: var(--fg-muted);
     font-size: 0.9rem;
-    color: var(--c-color);
-    opacity: 0.5;
+    padding: 2rem 0;
+  }
+
+  @media (max-width: 640px) {
+    .filtered-leader {
+      display: none;
+    }
+    .filtered-row {
+      justify-content: space-between;
+    }
   }
 </style>

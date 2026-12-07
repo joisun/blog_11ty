@@ -3,12 +3,12 @@
 "permalink": "feed.xml",
 "eleventyExcludeFromCollections": true,
 "metadata": {
-"title": "SunZhongyi's Blog",
+"title": "Joisun's Blog",
 "subtitle": "Keep simple.",
-"language": "en",
-"url": "https://example.com/",
+"language": "zh",
+"url": "https://joisun.github.io/blog_11ty/",
 "author": {
-"name": "SunZhongyi",
+"name": "Joisun",
 "email": "joi-sun@outlook.com"
 }
 }
@@ -24,7 +24,8 @@
     <channel>
         <title>{{ metadata.title }}</title>
         <link>
-        {{ metadata.url }}</link>
+        {{ metadata.url }}
+        </link>
         <atom:link
             href="{{ permalink | absoluteUrl(metadata.url) }}"
             rel="self"
@@ -32,28 +33,14 @@
         ></atom:link>
         <description>{{ metadata.subtitle }}</description>
         <language>{{ metadata.language }}</language>
-        {% set top = 50 %}
-        {% set posts = [] %}
-
-        {% set _entries = homepage.category %}
-        {% for _entry in _entries%}
-        {% set _posts = collections[_entry.folder_name] %}
-        {% for _post in _posts %}
-        {% set posts = (posts.push(_post), posts) %}
-        {% endfor %}
-        {% endfor %}
-
-        {# https://stackoverflow.com/a/30497335/12261182 #}
-
-        {% set sorted_posts = posts | sort(true, false, 'date') %}
-        {% set posts = sorted_posts.slice(0, top) | reverse %}
-        {%- for post in posts %}
+        {%- for post in collections.posts.slice(0, 50) %}
         {%- set absolutePostUrl = post.url | absoluteUrl(metadata.url) %}
         <item>
-            <title>{{ post.data.title }}</title>
+            <title><![CDATA[{{ post.data.title | replace(']]>', ']]]]><![CDATA[>') | safe }}]]></title>
             <link>
-            {{ absolutePostUrl }}</link>
-            <description>{{ post.templateContent | htmlToAbsoluteUrls(absolutePostUrl) }}</description>
+            {{ absolutePostUrl }}
+            </link>
+            <description><![CDATA[{{ post.templateContent | htmlToAbsoluteUrls(absolutePostUrl) | replace(']]>', ']]]]><![CDATA[>') | safe }}]]></description>
             <pubDate>{{ post.date | dateToRfc822 }}</pubDate>
             <dc:creator>{{ metadata.author.name }}</dc:creator>
             <guid>{{ absolutePostUrl }}</guid>

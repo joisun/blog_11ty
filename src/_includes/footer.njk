@@ -1,57 +1,39 @@
 {% if homepage.footer %}
 {% set footerData = homepage.footer %}
-<div class="site-signature">{{ homepage.subtitle }}</div>
 <div class="footer">
-    <div class="container">
-
-        {% if footerData.desc %}
-        <h2>{{ footerData.desc }}</h2>
-        {% endif %}
-        {% if footerData.subdesc %}
-        <h3>{{ footerData.subdesc }}</h3>
-        {% endif %}
-        <div class="footer-content">
-            {% if footerData.logo %}
-            <div class="footer-logo"></div>
-            {% endif %}
-            {% if footerData.navs %}
-            <ul class="footer-menu">
-                {% for nav in footerData.navs %}
-                <li>
-                    <a
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href="{{ nav.url }}"
-                    >{{ nav.title }}</a>
-                </li>
-                {% endfor %}
-            </ul>
-            {% endif %}
+    <div class="footer-inner">
+        <div class="footer-left">
+            <span class="footer-copy">&copy; 2021-{{ "" | currentYear }} Joisun</span>
+            <span id="busuanzi_container_site_pv" class="footer-pv">
+                <span class="footer-dot" aria-hidden="true">·</span>
+                <span id="busuanzi_value_site_pv"></span> visits
+            </span>
         </div>
-        <div class="footer-bottom">
-            <p>&copy; 2021–{{ "" | currentYear }} sunzy. All rights reserved. <span id="busuanzi_container_site_pv">
-                    <span id="busuanzi_value_site_pv"></span> visits</span>
-            </p>
-            <ul class="social-icons">
-                {% for link in footerData.links %}
-                <li>
+
+        <ul class="social-icons" aria-label="External links">
+            {% for link in footerData.links %}
+            <li>
+                <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="{{ link.url }}"
+                    aria-label="{{ link.title }}"
+                    title="{{ link.title }}"
+                >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="{{link.iconViewbox}}"
+                        width="15"
+                        height="15"
+                        viewBox="{{ link.iconViewbox }}"
+                        aria-hidden="true"
                     >
                         <path fill="currentColor" d="{{ link.iconPath }}"/>
                     </svg>
-                    <a
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href="{{ link.url }}"
-                    >{{ link.title }}</a>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
+                    <span>{{ link.title }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
     </div>
 </div>
 {% endif %}

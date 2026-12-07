@@ -3,56 +3,63 @@ layout: base.njk
 ---
 
 <div id="homepage">
-    <main>
-        {% set top = homepage.recentPostsMaxLength %}
-
-        {# 直接从 collections.all 获取所有文章，避免重复 #}
-        {% set allPosts = [] %}
-        {% for item in collections.all %}
-        {% if item.inputPath.startsWith('./src/posts/') and item.inputPath.endsWith('.md') %}
-        {% set allPosts = (allPosts.push(item), allPosts) %}
+    <header class="home-intro">
+        <h1 class="home-title">{{ homepage.title }}</h1>
+        {% if homepage.subtitle %}
+        <p class="home-subtitle">{{ homepage.subtitle }}</p>
         {% endif %}
-        {% endfor %}
+    </header>
 
-        {% set sorted_posts = allPosts | sort(attribute='date') | reverse %}
-        {% set posts = sorted_posts.slice(0, top) %}
+    <section class="home-index" aria-label="Recent writing">
+        {% set top = homepage.recentPostsMaxLength %}
+        {% set posts = collections.posts.slice(0, top) %}
+        {% set currentYear = "" %}
 
-        <div class="timeline">
+        <div class="year-ledger">
             {% for post in posts %}
-            <article class="timeline-item">
-                <time class="timeline-date" datetime="{{ post.date }}">
-                    <span class="timeline-year">{{ post.date | date('YYYY') }}</span>
-                    <span class="timeline-separator">/</span>
-                    <span class="timeline-month">{{ post.date | date('MM') }}</span>
-                    <span class="timeline-separator">/</span>
-                    <span class="timeline-day">{{ post.date | date('DD') }}</span>
-                </time>
+            {% set postYear = post.date | date('YYYY') %}
+            {% set showYear = postYear != currentYear %}
+            {% if showYear %}
+            {% set currentYear = postYear %}
+            {% endif %}
 
-                <div class="timeline-marker"></div>
-
-                <div class="timeline-content">
-                    <a href="{{ post.url | url }}" class="timeline-link">
-                        <h3 class="timeline-title">{{ post.data.title }}</h3>
-                    </a>
-
-                    <div class="timeline-meta">
-                        {% if post.data.tags %}
-                        <div class="timeline-tags">
-                            {% for tag in post.data.tags %}
-                            {% if tag != "post" and tag != "posts" %}
-                            <a href="{{ '/tags/?name=' + tag | url }}" class="timeline-tag">{{ tag }}</a>
-                            {% endif %}
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
+            <article class="ledger-row{% if showYear %} is-year-start{% endif %}">
+                <div class="ledger-year" aria-hidden="{% if not showYear %}true{% else %}false{% endif %}">
+                    {% if showYear %}{{ postYear }}{% endif %}
                 </div>
+
+                <a href="{{ post.url | url }}" class="ledger-link">
+                    <span class="ledger-title">{{ post.data.title }}</span>
+                    <span class="ledger-leader" aria-hidden="true"></span>
+                    <time class="ledger-date" datetime="{{ post.date | isoDate }}">
+                        {{ post.date | date('MM-DD') }}
+                    </time>
+                </a>
             </article>
             {% endfor %}
         </div>
-    </main>
-</div>
 
-<script>
-    localStorage.setItem('_HISTORY', JSON.stringify([location.origin + location.pathname]))
-</script>
+        {% if collections.posts.length > top %}
+        <div class="home-more">
+            <a href="{{ '/archieve/' | url }}" class="home-more-link">
+                <span>All {{ collections.posts.length }} posts</span>
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M5 12h14"/>
+                    <path d="m12 5 7 7-7 7"/>
+                </svg>
+            </a>
+        </div>
+        {% endif %}
+    </section>
+</div>

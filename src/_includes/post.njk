@@ -2,52 +2,128 @@
 layout: base.njk
 ---
 
-{# data-pagefind-body 是搜索框架 pagefind用的 #}
+<div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-bar"></div>
+</div>
+
+{# data-pagefind-body 是搜索框架 pagefind 用的 #}
 <article class="prose" data-pagefind-body>
-    <p class="post-meta">
-        <time datetime="{{ page.date }}">{{ page.date | formatDate }}</time>
-        <span class="meta-sep" aria-hidden="true">·</span>
-        <span
-            id="busuanzi_container_page_pv"
-            style="display: inline;"
-            aria-live="polite"
-        ><span id="busuanzi_value_page_pv"></span> read</span>
-        <span class="meta-sep" aria-hidden="true">·</span>
-        <span>{{ content | readingTime }}</span>
-    </p>
-    <h1>{{ title }}</h1>
+    <header class="post-header">
+        <p class="post-meta">
+            <time datetime="{{ page.date | isoDate }}">{{ page.date | date('YYYY-MM-DD') }}</time>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>{{ content | readingTime }}</span>
+            <span
+                id="busuanzi_container_page_pv"
+                style="display: inline;"
+                aria-live="polite"
+            ><span class="meta-sep" aria-hidden="true">·</span> <span id="busuanzi_value_page_pv"></span> reads</span>
+        </p>
 
-    {% if tags %}
-    <div class="post-tags">
-        {% for tag in tags %}
-        {% if tag != "post" and tag != "posts" %}
-        <a href="/tags/?name={{ tag }}" class="post-tag">#{{ tag }}</a>
+        <h1 class="post-title">{{ title }}</h1>
+
+        {% if tags %}
+        <div class="post-tags">
+            {% for tag in tags %}
+            {% if tag != "post" and tag != "posts" %}
+            <a href="{{ '/tags/?name=' + tag | url }}" class="post-tag">{{ tag }}</a>
+            {% endif %}
+            {% endfor %}
+        </div>
         {% endif %}
-        {% endfor %}
-    </div>
-    {% endif %}
+    </header>
 
-    {{ content | safe }}
+    <div class="post-body">
+        {{ content | safe }}
+    </div>
 </article>
 
+{% set newerPost = collections.posts | getPreviousCollectionItem %}
+{% set olderPost = collections.posts | getNextCollectionItem %}
+{% if newerPost or olderPost %}
+<nav class="post-pager" aria-label="Adjacent posts">
+    {% if olderPost %}
+    <a href="{{ olderPost.url | url }}" class="pager-item pager-prev">
+        <span class="pager-label">← Previous</span>
+        <span class="pager-title">{{ olderPost.data.title }}</span>
+    </a>
+    {% else %}
+    <div></div>
+    {% endif %}
+
+    {% if newerPost %}
+    <a href="{{ newerPost.url | url }}" class="pager-item pager-next">
+        <span class="pager-label">Next →</span>
+        <span class="pager-title">{{ newerPost.data.title }}</span>
+    </a>
+    {% endif %}
+</nav>
+{% endif %}
+
 {# giscus 评论系统 #}
-<div id="giscus-container" class="giscus-container collapsed">
-    <button
-        id="giscus-toggle"
-        class="giscus-toggle"
-        title="Toggle Comments"
-        aria-label="Toggle comments panel"
-        aria-expanded="false"
-        type="button"
+<button
+    id="giscus-fab"
+    class="giscus-fab"
+    title="Toggle Comments (C C)"
+    aria-label="Toggle comments panel"
+    aria-expanded="false"
+    type="button"
+>
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
     >
-        <div class="toggle-icon">
-            <span class="toggle-text">COMMENTS</span>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+    <span>Comments</span>
+</button>
+
+<div
+    id="giscus-container"
+    class="giscus-container collapsed"
+    aria-label="Comments drawer"
+>
+    <div class="giscus-header">
+        <span class="giscus-header-title">Comments</span>
+        <div class="giscus-header-right">
+            <span class="giscus-shortcuts"><kbd>C</kbd><kbd>C</kbd> · <kbd>ESC</kbd></span>
+            <button
+                id="giscus-toggle"
+                class="giscus-close-btn"
+                title="Close comments"
+                aria-label="Close comments panel"
+                type="button"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M18 6 6 18"/>
+                    <path d="m6 6 12 12"/>
+                </svg>
+            </button>
         </div>
-    </button>
+    </div>
     <div class="giscus-content">
         <div class="giscus-loading" id="giscus-loading">
             <div class="giscus-loading-spinner"></div>
-            <span>loading comments...</span>
+            <span>Loading discussion...</span>
         </div>
         <script
             src="https://giscus.app/client.js"
@@ -65,137 +141,105 @@ layout: base.njk
             crossorigin="anonymous"
             async></script>
     </div>
-    <div class="giscus-shortcuts">
-        <kbd>C</kbd> <kbd>C</kbd> open · <kbd>ESC</kbd> close
-    </div>
 </div>
-<aside>
+
+<aside aria-label="Table of contents">
     {{ content | toc | safe }}
 </aside>
 
 <script>
   const giscusContainer = document.querySelector('#giscus-container');
   const giscusToggle = document.querySelector('#giscus-toggle');
+  const giscusFab = document.querySelector('#giscus-fab');
 
-// 处理 C 键和 Esc 键的双击监听
-let lastCPressTime = 0;
-let lastEscPressTime = 0;
-const DOUBLE_CLICK_INTERVAL = 300; // 毫秒
+  function setCommentsOpen(open) {
+    if (!giscusContainer) return;
+    giscusContainer.classList.toggle('collapsed', !open);
+    if (giscusFab) giscusFab.setAttribute('aria-expanded', open ? 'true' : 'false');
+    localStorage.setItem('giscus-collapsed', open ? 'false' : 'true');
+  }
 
-  // 处理 按键监听事件 - START
+  let lastCPressTime = 0;
+  let lastEscPressTime = 0;
+  const DOUBLE_CLICK_INTERVAL = 300;
+
   document.addEventListener("keyup", (e) => {
-    if(e.target.nodeName !== "BODY") return;
-    if(e.key === "Escape"){
-      if(!giscusContainer.classList.contains('collapsed')){
-        giscusContainer.classList.add('collapsed');
-        giscusToggle.setAttribute('aria-expanded', 'false');
-        localStorage.setItem('giscus-collapsed', 'true');
+    if (e.target.nodeName !== "BODY") return;
+    if (e.key === "Escape") {
+      if (giscusContainer && !giscusContainer.classList.contains('collapsed')) {
+        setCommentsOpen(false);
         return;
       }
       const currentTime = Date.now();
-      if(currentTime - lastEscPressTime <= DOUBLE_CLICK_INTERVAL){
-        handleGoToTop()
+      if (currentTime - lastEscPressTime <= DOUBLE_CLICK_INTERVAL) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         lastEscPressTime = 0;
-      }else{
+      } else {
         lastEscPressTime = currentTime;
       }
-    }else if(e.key === "Backspace"){
-      handleGoback()
-    }else if(e.key === "C" || e.key === "c"){
+    } else if (e.key === "Backspace") {
+      handleGoback();
+    } else if (e.key === "C" || e.key === "c") {
       const currentTime = Date.now();
-      const timeDiff = currentTime - lastCPressTime;
-      if(timeDiff <= DOUBLE_CLICK_INTERVAL){
-        // 双击 C 键
-        handleGoToComment()
-      }else{
+      if (currentTime - lastCPressTime <= DOUBLE_CLICK_INTERVAL) {
+        const isClosed = giscusContainer?.classList.contains('collapsed');
+        setCommentsOpen(Boolean(isClosed));
+        lastCPressTime = 0;
+      } else {
         lastCPressTime = currentTime;
       }
-
     }
   });
-   const handleGoToComment = ()=>{
-    if (giscusContainer.classList.contains('collapsed')) {
-      giscusContainer.classList.remove('collapsed');
-      giscusToggle.setAttribute('aria-expanded', 'true');
-      localStorage.setItem('giscus-collapsed', 'false');
+
+  const handleGoback = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.assign('/');
     }
-  }
-  const handleGoToTop = ()=>{
-    window.scrollTo(0,0)
-  }
-  // 处理 按键监听事件 - END
+  };
 
-  // 处理 GO BACK 点击事件 - START
-  const _HISTORY = localStorage.getItem('_HISTORY')
-  const HISTORY = JSON.parse(_HISTORY)
-
-  if(!_HISTORY){
-    localStorage.setItem('_HISTORY', JSON.stringify([location.origin + location.pathname]))
-  }else{
-    const CURRENT_URL = location.origin + location.pathname
-    if(HISTORY.at(-1) !== CURRENT_URL){
-      HISTORY.push(CURRENT_URL)
-      localStorage.setItem('_HISTORY', JSON.stringify(HISTORY))
-    }
-  }
-
-  const handleGoback = ()=>{
-    window.open(HISTORY.shift(),"_self")
-  }
-
-  // 处理 GO BACK 点击事件 - END
-
-  // Giscus Loading 状态 - START
   window.addEventListener('message', (event) => {
     if (event.origin !== 'https://giscus.app') return;
     const loading = document.getElementById('giscus-loading');
     if (loading) loading.remove();
   });
-  // Giscus Loading 状态 - END
 
-  // Giscus 展开/收起逻辑 - START
-  if (giscusToggle && giscusContainer) {
-    giscusToggle.addEventListener('click', () => {
-      giscusContainer.classList.toggle('collapsed');
-      const isCollapsed = giscusContainer.classList.contains('collapsed');
-      giscusToggle.setAttribute('aria-expanded', !isCollapsed);
-      localStorage.setItem('giscus-collapsed', isCollapsed);
+  if (giscusFab) {
+    giscusFab.addEventListener('click', () => {
+      const isClosed = giscusContainer?.classList.contains('collapsed');
+      setCommentsOpen(Boolean(isClosed));
     });
-
-    // 初始化状态
-    const isCollapsed = localStorage.getItem('giscus-collapsed');
-    if (isCollapsed === 'false') {
-      giscusContainer.classList.remove('collapsed');
-    }
-  }
-  // Giscus 展开/收起逻辑 - END
-
-  // 优化阅读，当Heading 的数量过多的时候，在标题上显示一个小的 hx 以提示用户
-  const headings = document.querySelectorAll('.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6');
-  const headings_l = headings.length;
-  if(headings_l > 15){
-    headings.forEach(el=>el.classList.add('show-heading'))
   }
 
-  // TOC: hover 显示完整标题 + 滚动高亮 - START
+  if (giscusToggle) {
+    giscusToggle.addEventListener('click', () => setCommentsOpen(false));
+  }
+
+  if (localStorage.getItem('giscus-collapsed') === 'false') {
+    setCommentsOpen(true);
+  }
+
+  // TOC: hover 完整标题 + 滚动高亮
   const tocLinks = document.querySelectorAll('.table-of-contents li a');
   tocLinks.forEach(link => { link.title = link.textContent.trim() });
 
+  const tocNav = document.querySelector('.table-of-contents');
   const tocHeadings = document.querySelectorAll('.prose h2[id], .prose h3[id], .prose h4[id]');
-  if (tocHeadings.length && tocLinks.length) {
+  if (tocHeadings.length && tocLinks.length && tocNav) {
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          tocLinks.forEach(link => link.classList.remove('active'));
-          const activeLink = document.querySelector(`.table-of-contents li a[href="#${entry.target.id}"]`);
-          if (activeLink) {
-            activeLink.classList.add('active');
-            activeLink.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          }
+      const visible = entries.find(entry => entry.isIntersecting);
+      if (!visible) return;
+      tocLinks.forEach(link => link.classList.remove('active'));
+      const activeLink = tocNav.querySelector(`li a[href="#${CSS.escape(visible.target.id)}"]`);
+      if (activeLink) {
+        activeLink.classList.add('active');
+        if (tocNav.scrollHeight > tocNav.clientHeight) {
+          const targetTop = activeLink.offsetTop - tocNav.clientHeight / 2 + activeLink.offsetHeight / 2;
+          tocNav.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
         }
-      });
+      }
     }, { rootMargin: '0px 0px -70% 0px', threshold: 0 });
     tocHeadings.forEach(heading => observer.observe(heading));
   }
-  // TOC: hover 显示完整标题 + 滚动高亮 - END
 </script>

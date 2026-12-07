@@ -1,7 +1,3 @@
-/* @import 'global.css'; */
-/* @import 'variable.css'; */
-
-/* more theme: https://github.com/PrismJS/prism-themes/blob/master/themes/prism-holi-theme.css */
 @import 'basis.css';
 @import 'markdown-it-copy-plugin.css';
 @import 'accessibility.css';
@@ -13,37 +9,9 @@
 @import 'homepage.css';
 @import 'post.css';
 @import 'post-toc.css';
-@import 'prism-holi-theme.css';
 @import 'prism-theme.css';
-@import 'prism-one-light.css';
 @import 'post-list.css';
 @import 'routine.css';
 @import 'photos.css';
 @import 'map-post.css';
 @import 'hikes.css';
-
-/* @import 'typography.css'; */
-/* @import 'post-list.css'; */
-/* @import 'hero.css'; */
-/* @import 'header.css'; */
-/* @import 'footer.css'; */
-/* @import 'post.css'; */
-/* @import 'about.css'; */
-
-/* .layout-wrapper {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: 100%;
-}
-
-.main {
-  display: flex;
-  padding-bottom: 4rem;
-  flex-direction: column;
-  padding-left: 1rem;
-  padding-right: 1rem;
-  min-width: 0;
-  max-width: 48.75rem;
-  margin-left: auto;
-  margin-right: auto;
-} */

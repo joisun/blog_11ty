@@ -3,10 +3,25 @@ layout: base.njk
 ---
 
 <section id="archieve">
+    <header class="page-header">
+        <div class="page-header-row">
+            <h1 class="page-title">Archive</h1>
+            <span class="page-count">{{ collections.posts.length }} posts</span>
+        </div>
+
+        <nav class="category-jump" aria-label="Categories">
+            {% for entry in homepage.category %}
+            {% set catPosts = collections[entry.folder_name] %}
+            {% if catPosts and catPosts.length %}
+            <a href="#cat-{{ entry.folder_name }}" class="category-pill">
+                <span>{{ entry.title }}</span>
+                <span class="category-pill-count">{{ catPosts.length }}</span>
+            </a>
+            {% endif %}
+            {% endfor %}
+        </nav>
+    </header>
+
     {% set entries = homepage.category %}
     {% include "menu.njk" %}
 </section>
-
-<script>
-    localStorage.setItem('_HISTORY', JSON.stringify([location.origin + location.pathname]))
-</script>

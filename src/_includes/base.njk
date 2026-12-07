@@ -24,7 +24,7 @@
         {# Open Graph Meta Tags #}
         <meta property="og:title" content="{{ title or site.title }}">
         <meta property="og:description" content="{% if description %}{{ description }}{% else %}{{ site.description }}{% endif %}">
-        <meta property="og:image" content="{{ '/assets/ogimage.png' | url }}">
+        <meta property="og:image" content="{{ site.url }}{{ '/assets/ogimage.png' | url }}">
         <meta property="og:url" content="{{ site.url }}{{ page.url }}">
         <meta property="og:type" content="article">
         <meta property="og:site_name" content="Joisun's Blog">
@@ -33,7 +33,7 @@
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="{{ title or site.title }}">
         <meta name="twitter:description" content="{% if description %}{{ description }}{% else %}{{ site.description }}{% endif %}">
-        <meta name="twitter:image" content="{{ '/assets/ogimage.png' | url }}">
+        <meta name="twitter:image" content="{{ site.url }}{{ '/assets/ogimage.png' | url }}">
 
         {# Favicon and Apple Touch Icons #}
         <link
@@ -55,21 +55,26 @@
 
         {# Other Meta Tags #}
         <meta name="generator" content="{{ eleventy.generator }}">
-        {% if site.url in page.url %}
         <link rel="canonical" href="{{ site.url }}{{ page.url }}">
         <link
             rel="alternate"
             href="{{ site.alternate_url }}{{ page.url }}"
             hreflang="{{ site.language }}"
         >
-        {% else %}
-        <link rel="canonical" href="{{ site.alternate_url }}{{ page.url }}">
-        <link
-            rel="alternate"
-            href="{{ site.url }}{{ page.url }}"
-            hreflang="{{ site.language }}"
-        >
-        {% endif %}
+
+        {# 首屏渲染前同步应用主题，避免暗黑模式闪烁 (FOUC) #}
+        <script>
+            (function () {
+                var saved = localStorage.getItem('mode');
+                var isDark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                window.isDark = isDark;
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                }
+                var icon = document.querySelector("link[rel~='icon']");
+                if (icon) icon.href = isDark ? "/favicon-dark.svg" : "/favicon-light.svg";
+            })();
+        </script>
 
         {# 不算子站点统计：https://ibruce.info/2015/04/04/busuanzi/ #}
         <script defer src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
@@ -96,138 +101,129 @@
             gtag('config', '{{ site.google_analytics_id }}');
         </script>
 
-        {# mermaid插件 https://github.com/KevinGimbel/eleventy-plugin-mermaid #}
+        {# mermaid插件：仅在页面包含 Mermaid 图表时加载 #}
+        {% if content and 'class="mermaid"' in content %}
         {% mermaid_js %}
-
-        {# img-previewer 图片查看器 #}
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-previewer@2.1.6/dist/index.css">
-        <script src="https://cdn.jsdelivr.net/npm/img-previewer@2.1.6/dist/img-previewer.min.js"></script>
+        {% endif %}
     </head>
     <body>
         {% import "icons.njk" as icons %}
 
-        <nav class="main-nav" aria-label="Main navigation">
-            <span class="breadcrumb">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
+        <header class="site-header">
+            <nav class="main-nav" aria-label="Main navigation">
+                <a
+                    href="{{ '/' | url }}"
+                    class="nav-brand"
+                    aria-label="Joisun Home"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 5l7 7-7 7"
-                    />
-                </svg>
-                <span class="breadcrumb-text">
-                    {% if page.url == '/' %}
-                    Home
-                    {% elif page.url == '/archieve/' %}
-                    Archive
-                    {% elif page.url == '/tags/' %}
-                    Tags
-                    {% elif page.url == '/routine/' %}
-                    Routine
-                    {% elif page.url.startsWith('/posts/') %}
-                    Post
-                    {% elif title %}
-                    {{ title }}
-                    {% else %}
-                    {{ page.url | replace('/', '') | replace('-', ' ') | title }}
+                    <span class="nav-brand-name">joisun</span>
+                    {% if page.url != '/' %}
+                    <span class="nav-brand-slash" aria-hidden="true">/</span>
+                    <span class="nav-brand-section">
+                        {%- if page.url == '/archieve/' -%}archive
+                        {%- elif page.url == '/tags/' -%}tags
+                        {%- elif page.url == '/routine/' -%}routine
+                        {%- elif page.url == '/hikes/' -%}hikes
+                        {%- elif page.url == '/photos/' -%}photos
+                        {%- elif page.url.startsWith('/posts/Hikes/') -%}hike
+                        {%- elif page.url.startsWith('/posts/') -%}post
+                        {%- else -%}{{ (title or page.url) | replace('/', '') | lower }}
+                        {%- endif -%}
+                    </span>
                     {% endif %}
-                </span>
-            </span>
-            {% if page.url != '/' %}
-            <a href="{{ '/' | url }}" class="nav-link">
-                {{ icons.home() }}
-                <span>Home</span>
-            </a>
-            {% endif %}
-            {% if page.url != '/archieve/' %}
-            <a href="{{ '/archieve/' | url }}" class="nav-link">
-                {{ icons.archive() }}
-                <span>Archive</span>
-            </a>
-            {% endif %}
-            {% if page.url != '/tags/' %}
-            <a href="{{ '/tags/' | url }}" class="nav-link">
-                {{ icons.tag() }}
-                <span>Tags</span>
-            </a>
-            {% endif %}
-            {% if page.url != '/routine/' %}
-            <a href="{{ '/routine/' | url }}" class="nav-link">
-                {{ icons.clock() }}
-                <span>Routine</span>
-            </a>
-            {% endif %}
-            {% if page.url != '/hikes/' %}
-            <a href="{{ '/hikes/' | url }}" class="nav-link">
-                {{ icons.hike() }}
-                <span>Hikes</span>
-            </a>
-            {% endif %}
-            <button
-                id="search-trigger"
-                onclick="openSearch()"
-                title="Search (Cmd+K)"
-                aria-label="Open search dialog"
-                type="button"
-            >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                    />
-                </svg>
-                <span>Search</span>
-            </button>
-            <button
-                id="color-mode"
-                title="Toggle dark mode"
-                aria-label="Toggle dark mode"
-                role="switch"
-                aria-checked="false"
-            >
-                <img
-                    alt=""
-                    id="randomImage"
-                    title=""
-                    loading="lazy"
-                    style="pointer-events: none;"
-                >
-            </button>
-        </nav>
+                </a>
+
+                <div class="nav-items">
+                    <a
+                        href="{{ '/archieve/' | url }}"
+                        class="nav-link"
+                        aria-current="{% if page.url == '/archieve/' %}page{% else %}false{% endif %}"
+                    >
+                        {{ icons.archive() }}
+                        <span>Archive</span>
+                    </a>
+                    <a
+                        href="{{ '/tags/' | url }}"
+                        class="nav-link"
+                        aria-current="{% if page.url == '/tags/' %}page{% else %}false{% endif %}"
+                    >
+                        {{ icons.tag() }}
+                        <span>Tags</span>
+                    </a>
+                    <a
+                        href="{{ '/hikes/' | url }}"
+                        class="nav-link"
+                        aria-current="{% if page.url == '/hikes/' or page.url.startsWith('/posts/Hikes/') %}page{% else %}false{% endif %}"
+                    >
+                        {{ icons.hike() }}
+                        <span>Hikes</span>
+                    </a>
+                    <a
+                        href="{{ '/routine/' | url }}"
+                        class="nav-link"
+                        aria-current="{% if page.url == '/routine/' %}page{% else %}false{% endif %}"
+                    >
+                        {{ icons.clock() }}
+                        <span>Routine</span>
+                    </a>
+
+                    <div class="nav-actions">
+                        <button
+                            id="search-trigger"
+                            onclick="openSearch()"
+                            title="Search (Cmd+K)"
+                            aria-label="Open search dialog"
+                            type="button"
+                        >
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                />
+                            </svg>
+                            <span>Search</span>
+                            <kbd class="nav-kbd" aria-hidden="true">⌘K</kbd>
+                        </button>
+                        <button
+                            id="color-mode"
+                            title="Toggle dark mode"
+                            aria-label="Toggle dark mode"
+                            role="switch"
+                            aria-checked="false"
+                            type="button"
+                        >
+                            <img
+                                alt=""
+                                id="randomImage"
+                                title=""
+                                width="24"
+                                height="24"
+                                style="pointer-events: none;"
+                            >
+                        </button>
+                    </div>
+                </div>
+            </nav>
+        </header>
 
         <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const images = "meow_whacky_rainbow.gif,meow_coffeespitting.gif,meow_enjoy-snow.gif,meow_dab.gif,meow_code.gif,meow_dj.png".split(",")
+            (function () {
+                const images = ['meow_whacky_rainbow.gif', 'meow_coffeespitting.gif', 'meow_enjoy-snow.gif', 'meow_dab.gif', 'meow_code.gif', 'meow_dj.png'];
                 const randomImage = images[Math.floor(Math.random() * images.length)];
                 const imgElement = document.getElementById('randomImage');
-
-                // 加载失败时隐藏
-                imgElement.onerror = function() {
-                    imgElement.style.display = 'none';
-                };
-
-                // 加载成功后显示
-                imgElement.onload = function() {
-                    imgElement.style.display = 'block';
-                };
-
-                // 设置 src 触发加载
+                if (!imgElement) return;
+                imgElement.onerror = function() { imgElement.style.display = 'none'; };
+                imgElement.onload = function() { imgElement.style.display = 'block'; };
                 imgElement.src = '/assets/ani/' + randomImage;
-            });
+            })();
         </script>
 
         <main id="main-content" role="main">
@@ -252,21 +248,10 @@
             */
 
             const colorModeBtn = document.querySelector('#color-mode')
-            const DarkBtnColor = '#fff'
-            const LightBtnColor = '#000'
             colorModeBtn.addEventListener('click',()=>{
                 const hasDarkClass = document.documentElement.classList.toggle('dark')
-                /*
-                    if(hasDarkClass){
-                        colorModeBtn.style.backgroundColor = DarkBtnColor
-                    }else{
-                        colorModeBtn.style.backgroundColor = LightBtnColor
-                    }
-                */
-
                 setTheme(hasDarkClass)
                 localStorage.setItem('mode', hasDarkClass ? 'dark' : 'light')
-                // 更新 ARIA 属性
                 colorModeBtn.setAttribute('aria-checked', hasDarkClass ? 'true' : 'false')
             })
 
@@ -277,16 +262,15 @@
             }
 
             function setTheme(isDark, animation=true){
+                window.isDark = isDark
                 const cacheTransitionSetting = document.documentElement.style.transition
                 if(!animation){
                     document.documentElement.style.transition = 'none'
                 }
                 if(isDark){
                   document.documentElement.classList.add('dark')
-                  colorModeBtn.style.backgroundColor = DarkBtnColor
                 }else{
                   document.documentElement.classList.remove('dark')
-                  colorModeBtn.style.backgroundColor = LightBtnColor
                 }
                 setTimeout(()=>{
                     document.documentElement.style.transition = cacheTransitionSetting
@@ -309,33 +293,18 @@
             }
 
             function setDefaultThemeColor(){
-                // 先看用户有没有历史设定颜色，如果没有，用操作系统默认颜色
-                const historySettingMode = localStorage.getItem('mode')
-                let isDark = false
-                if(historySettingMode){
-                    isDark = historySettingMode === 'dark'
-                }else{
-                    //如果用户没有设置过颜色，那么使用系统默认颜色
-                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                        // dark mode
-                        isDark = true
-                    }else{
-                        isDark = false
-                    }
-                }
-                window.isDark = isDark
-                setTheme(isDark, false)
-                // 初始化 ARIA 属性
-                colorModeBtn.setAttribute('aria-checked', isDark ? 'true' : 'false')
+                const isDark = Boolean(window.isDark);
+                setTheme(isDark, false);
+                colorModeBtn.setAttribute('aria-checked', isDark ? 'true' : 'false');
             }
             setDefaultThemeColor()
 
-            //监听系统颜色修改
+            // 仅当用户未手动锁定主题时跟随系统深浅色变化
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+                if (localStorage.getItem('mode')) return;
                 const isDark = event.matches;
                 setTheme(isDark)
-                // 移除用户颜色模式设定
-                localStorage.removeItem('mode')
+                colorModeBtn.setAttribute('aria-checked', isDark ? 'true' : 'false')
             });
 
             // 监听 giscus 内部时间，同步有颜色主题
@@ -343,7 +312,6 @@
             function handleMessage(event) {
             if (event.origin !== 'https://giscus.app') return;
             if (!(typeof event.data === 'object' && event.data.giscus)) return;
-            const giscusData = event.data.giscus;
             sendMessage({
                     setConfig: {
                     theme: window.isDark ? 'dark' : 'light'
@@ -352,15 +320,24 @@
             }
 
         </script>
-        </main>
         <footer id="footer">
             {% include "footer.njk" %}
         </footer>
 
         <script>
             const previewTarget = document.querySelector('.prose');
-            if (previewTarget) {
-                new ImgPreviewer('.prose', { bubblingLevel: 1 });
+            if (previewTarget && previewTarget.querySelector('img')) {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = 'https://cdn.jsdelivr.net/npm/img-previewer@2.1.6/dist/index.css';
+                document.head.appendChild(css);
+
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/img-previewer@2.1.6/dist/img-previewer.min.js';
+                script.onload = function () {
+                    new ImgPreviewer('.prose', { bubblingLevel: 1 });
+                };
+                document.body.appendChild(script);
             }
         </script>
     </body>

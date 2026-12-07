@@ -1,63 +1,71 @@
 pre {
   position: relative;
 }
+
 .m-mdic-copy-wrapper {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 0.65rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  z-index: 2;
 }
+
 .m-mdic-copy-wrapper span.u-mdic-copy-code_lang {
-  position: absolute;
-  top: 3px;
-  right: calc(100% + 4px);
-  font-family: system-ui;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--c-color, #666);
-  opacity: 0.3;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--fg-subtle);
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+  user-select: none;
+  pointer-events: none;
 }
+
 .m-mdic-copy-wrapper div.u-mdic-copy-notify {
   display: none;
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 3px 6px;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  font-family: system-ui;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--c-color, #666);
-  opacity: 0.3;
-  outline: none;
-  opacity: 1;
-  right: 100%;
-  padding-right: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--fg-muted);
+  padding: 0.25rem 0.45rem;
 }
+
 .m-mdic-copy-wrapper button.u-mdic-copy-btn {
-  position: relative;
-  top: 0;
-  right: 0;
-  padding: 3px 6px;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  font-family: system-ui;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--c-color, #666);
-  opacity: 0.3;
-  outline: none;
+  padding: 0.28rem 0.5rem;
+  border: 1px solid var(--c-border-color);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.1;
+  color: var(--fg-muted);
+  opacity: 0;
   cursor: pointer;
-  transition: opacity 0.2s;
+  box-shadow: var(--shadow-xs);
+  transition:
+    opacity 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease;
+}
+
+pre:hover .m-mdic-copy-wrapper button.u-mdic-copy-btn,
+.m-mdic-copy-wrapper button.u-mdic-copy-btn:focus-visible {
+  opacity: 1;
+}
+
+.m-mdic-copy-wrapper button.u-mdic-copy-btn:hover {
+  color: var(--fg-deeper);
+  border-color: var(--c-border-strong);
+}
+
+.m-mdic-copy-wrapper button.u-mdic-copy-btn:active {
+  transform: scale(0.96);
 }
 
 .m-mdic-copy-wrapper button.u-mdic-copy-btn:focus-visible {
-  opacity: 0.8;
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--fg-muted);
   outline-offset: 2px;
-}
-.m-mdic-copy-wrapper button.u-mdic-copy-btn:hover {
-  opacity: 1;
 }

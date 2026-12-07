@@ -11,7 +11,7 @@ layout: base.njk
             <p class="map-post-route">{{ route | join(' → ') }}</p>
             {%- endif %}
             <p class="map-post-subtitle">
-                <time datetime="{{ page.date }}">{{ page.date | formatDate }}</time>
+                <time datetime="{{ page.date | isoDate }}">{{ page.date | formatDate }}</time>
                 {%- if location %} · 📍{{ location }}{% endif -%}
                 {%- if distance %} · {{ distance }}km{% endif -%}
                 {%- if duration %} · {{ duration }}{% endif -%}
@@ -103,22 +103,14 @@ layout: base.njk
     });
   }
 
-  // 浏览历史
-  const _HISTORY = localStorage.getItem('_HISTORY')
-  const HISTORY = JSON.parse(_HISTORY)
-  if(!_HISTORY){
-    localStorage.setItem('_HISTORY', JSON.stringify([location.origin + location.pathname]))
-  }else{
-    const CURRENT_URL = location.origin + location.pathname
-    if(HISTORY.at(-1) !== CURRENT_URL){
-      HISTORY.push(CURRENT_URL)
-      localStorage.setItem('_HISTORY', JSON.stringify(HISTORY))
-    }
-  }
   document.addEventListener("keyup", (e) => {
-    if(e.target.nodeName !== "BODY") return;
-    if(e.key === "Backspace"){
-      window.open(HISTORY.shift(),"_self")
+    if (e.target.nodeName !== "BODY") return;
+    if (e.key === "Backspace") {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.assign('/');
+      }
     }
   });
 </script>
