@@ -10,9 +10,9 @@
   },
   "scripts": {
     "start": "npx @11ty/eleventy --serve",
-    "build": "env NODE_ENV=production npx @11ty/eleventy",
+    "build": "rm -rf _site/pagefind _site/css && env NODE_ENV=production npx @11ty/eleventy",
     "newpost": "node ./scripts/createPost.js",
-    "clean": "rm -rf _site & pnpm run start",
+    "clean": "rm -rf _site && pnpm run start",
     "lint": "eslint -c eslint.config.mjs .",
     "lint:fix": "eslint -c eslint.config.mjs . --fix",
     "format": "eslint -c eslint.config.mjs . --fix"
@@ -26,7 +26,6 @@
     "commander": "^14.0.0",
     "fs-extra": "^11.3.1",
     "js-yaml": "^4.1.0",
-    "luxon": "^3.7.1",
     "markdown-it": "^13.0.2",
     "markdown-it-image-lazy-loading": "^2.0.1",
     "markdown-it-link-attributes": "^4.0.1",

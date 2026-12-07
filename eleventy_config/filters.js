@@ -4,8 +4,12 @@ import readingTime from 'reading-time'
 export default function (eleventyConfig) {
   // Filters
   eleventyConfig.addFilter('formatDate', (dateObj) => {
-    // return DateTime.fromJSDate(dateObj).toISODate();
     return dayjs(dateObj).format('MMM DD, YYYY')
+  })
+
+  // 标准 ISO 日期格式，供 <time datetime="..."> 使用
+  eleventyConfig.addFilter('isoDate', (dateObj) => {
+    return dayjs(dateObj).format('YYYY-MM-DD')
   })
 
   // 通用日期格式化

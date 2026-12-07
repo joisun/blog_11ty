@@ -7,6 +7,10 @@ import pluginsConfig from './eleventy_config/plugins.js'
 import serverConfig from './eleventy_config/server.js'
 
 export default function (eleventyConfig) {
+  // 忽略文章内的示例 HTML 目录，避免被当作独立页面构建和收录
+  eleventyConfig.ignores.add('src/posts/**/examples/**')
+  eleventyConfig.addWatchTarget('src/css/')
+
   // Apply configurations from separate files
   pluginsConfig(eleventyConfig)
   passthroughConfig(eleventyConfig)

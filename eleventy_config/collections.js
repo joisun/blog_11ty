@@ -44,6 +44,11 @@ function generateTrackSvg(kmlPath) {
 }
 
 export default function (eleventyConfig) {
+  // 统一的文章集合（按发布日期倒序）
+  eleventyConfig.addCollection('posts', collection =>
+    collection.getFilteredByGlob('src/posts/**/*.md')
+      .sort((a, b) => b.date - a.date))
+
   // 收集所有标签
   eleventyConfig.addCollection('tagList', (collection) => {
     const tagsSet = new Set()
