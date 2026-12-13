@@ -13,11 +13,6 @@ layout: base.njk
             <time datetime="{{ page.date | isoDate }}">{{ page.date | date('YYYY-MM-DD') }}</time>
             <span class="meta-sep" aria-hidden="true">·</span>
             <span>{{ content | readingTime }}</span>
-            <span
-                id="busuanzi_container_page_pv"
-                style="display: inline;"
-                aria-live="polite"
-            ><span class="meta-sep" aria-hidden="true">·</span> <span id="busuanzi_value_page_pv"></span> reads</span>
         </p>
 
         <h1 class="post-title">{{ title }}</h1>

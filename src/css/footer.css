@@ -32,10 +32,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.footer-dot {
-  color: var(--fg-subtle);
-}
-
 .social-icons {
   list-style: none;
   display: inline-flex;

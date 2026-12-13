@@ -235,11 +235,6 @@ li {
   color: var(--fg-subtle);
 }
 
-#busuanzi_container_page_pv:has(#busuanzi_value_page_pv:empty),
-#busuanzi_container_site_pv:has(#busuanzi_value_site_pv:empty) {
-  display: none !important;
-}
-
 /* Tables */
 .table-wrapper {
   overflow-x: auto;
