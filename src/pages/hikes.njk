@@ -4,17 +4,265 @@ layout: base.njk
 permalink: /hikes/
 ---
 
+{% set stats = collections.hikeStats %}
+
 <section class="hikes-page" data-pagefind-body>
     <header class="page-header hikes-header">
         <div class="page-header-row">
             <h1 class="page-title">Hikes</h1>
-            <span class="page-count">{{ collections.hikeList.length }} routes</span>
+            <span class="page-count" id="hikes-visible-count">{{ stats.totalRoutes }} routes</span>
+        </div>
+
+        <div class="hikes-stats" aria-label="徒步统计">
+            <span class="hikes-stat">
+                <span class="hikes-stat-label">已走</span>
+                <strong class="hikes-stat-value">{{ stats.completedRoutes }}</strong>
+            </span>
+            <span class="hikes-stat-sep" aria-hidden="true">·</span>
+            <span class="hikes-stat">
+                <span class="hikes-stat-label">收藏</span>
+                <strong class="hikes-stat-value">{{ stats.plannedRoutes }}</strong>
+            </span>
+            <span class="hikes-stat-sep" aria-hidden="true">·</span>
+            <span class="hikes-stat">
+                <span class="hikes-stat-label">打卡</span>
+                <strong class="hikes-stat-value">{{ stats.totalCheckins }} 次</strong>
+            </span>
+            {% if stats.totalDistance > 0 %}
+            <span class="hikes-stat-sep" aria-hidden="true">·</span>
+            <span class="hikes-stat">
+                <span class="hikes-stat-label">累计</span>
+                <strong class="hikes-stat-value">{{ stats.totalDistance }} km</strong>
+            </span>
+            {% endif %}
+            {% if stats.totalElevation > 0 %}
+            <span class="hikes-stat-sep" aria-hidden="true">·</span>
+            <span class="hikes-stat">
+                <strong class="hikes-stat-value">↑ {{ stats.totalElevation }} m</strong>
+            </span>
+            {% endif %}
         </div>
     </header>
 
-    <div class="hikes-grid">
+    <div class="hikes-controls">
+        <div class="hikes-toolbar">
+            <div
+                class="hikes-tabs"
+                role="tablist"
+                aria-label="按状态筛选"
+            >
+                <button
+                    type="button"
+                    class="hikes-tab is-active"
+                    role="tab"
+                    aria-selected="true"
+                    data-filter-status="all"
+                >
+                    <span>全部</span>
+                    <span class="hikes-tab-count">{{ stats.totalRoutes }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="hikes-tab"
+                    role="tab"
+                    aria-selected="false"
+                    data-filter-status="done"
+                >
+                    <span>已走过</span>
+                    <span class="hikes-tab-count">{{ stats.completedRoutes }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="hikes-tab"
+                    role="tab"
+                    aria-selected="false"
+                    data-filter-status="planned"
+                >
+                    <span>收藏</span>
+                    <span class="hikes-tab-count">{{ stats.plannedRoutes }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="hikes-tab"
+                    role="tab"
+                    aria-selected="false"
+                    data-filter-status="multi"
+                >
+                    <span>多刷</span>
+                    <span class="hikes-tab-count">{{ stats.multiRoutes }}</span>
+                </button>
+            </div>
+
+            <div class="hikes-actions">
+                <select
+                    class="hikes-sort"
+                    id="hikes-sort"
+                    aria-label="排序方式"
+                >
+                    <option value="date">最近日期</option>
+                    <option value="count">打卡次数</option>
+                    <option value="distance">距离最长</option>
+                    <option value="elevation">爬升最高</option>
+                </select>
+
+                <div
+                    class="hikes-view-toggle"
+                    role="group"
+                    aria-label="视图切换"
+                >
+                    <button
+                        type="button"
+                        class="hikes-view-btn is-active"
+                        data-view-mode="grid"
+                        aria-label="卡片视图"
+                        aria-pressed="true"
+                        title="卡片视图"
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect
+                                x="3"
+                                y="3"
+                                width="7"
+                                height="7"
+                                rx="1"
+                            />
+                            <rect
+                                x="14"
+                                y="3"
+                                width="7"
+                                height="7"
+                                rx="1"
+                            />
+                            <rect
+                                x="3"
+                                y="14"
+                                width="7"
+                                height="7"
+                                rx="1"
+                            />
+                            <rect
+                                x="14"
+                                y="14"
+                                width="7"
+                                height="7"
+                                rx="1"
+                            />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        class="hikes-view-btn"
+                        data-view-mode="list"
+                        aria-label="列表视图"
+                        aria-pressed="false"
+                        title="列表视图"
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <line
+                                x1="8"
+                                y1="6"
+                                x2="21"
+                                y2="6"
+                            />
+                            <line
+                                x1="8"
+                                y1="12"
+                                x2="21"
+                                y2="12"
+                            />
+                            <line
+                                x1="8"
+                                y1="18"
+                                x2="21"
+                                y2="18"
+                            />
+                            <circle
+                                cx="4"
+                                cy="6"
+                                r="1"
+                            />
+                            <circle
+                                cx="4"
+                                cy="12"
+                                r="1"
+                            />
+                            <circle
+                                cx="4"
+                                cy="18"
+                                r="1"
+                            />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {% if stats.locations.length > 1 %}
+        <div
+            class="hikes-locations"
+            role="group"
+            aria-label="按地区筛选"
+        >
+            <button
+                type="button"
+                class="hikes-location-chip is-active"
+                data-filter-location="all"
+            >
+                全部地区
+            </button>
+            {% for loc in stats.locations %}
+            <button
+                type="button"
+                class="hikes-location-chip"
+                data-filter-location="{{ loc }}"
+            >
+                {{ loc }}
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div
+        class="hikes-grid"
+        id="hikes-list"
+        data-view="grid"
+    >
         {% for hike in collections.hikeList %}
-        <a href="{{ hike.url }}" class="hike-card">
+        {% set count = hike.data.hikeCount %}
+        {% set status = 'planned' if count == 0 else ('multi' if count >= 2 else 'done') %}
+        <a
+            href="{{ hike.url }}"
+            class="hike-card"
+            data-status="{{ status }}"
+            data-count="{{ count }}"
+            data-location="{{ hike.data.location or '' }}"
+            data-date="{{ hike.date | isoDate }}"
+            data-distance="{{ hike.data.distance or 0 }}"
+            data-elevation="{{ hike.data.elevation or 0 }}"
+        >
             <div class="hike-cover">
                 {% if hike.data.trackSvg %}
                 {{ hike.data.trackSvg | safe }}
@@ -36,27 +284,192 @@ permalink: /hikes/
                     />
                 </svg>
                 {% endif %}
+
+                <span class="hike-status-badge is-{{ status }}">
+                    {% if count == 0 %}
+                    <span class="hike-status-dot" aria-hidden="true"></span>收藏
+                    {% elif count >= 2 %}
+                    <span class="hike-status-dot" aria-hidden="true"></span>×{{ count }}
+                    {% else %}
+                    <span class="hike-status-dot" aria-hidden="true"></span>已走
+                    {% endif %}
+                </span>
+
                 {% if hike.data.location %}
                 <span class="hike-location-badge">{{ hike.data.location }}</span>
                 {% endif %}
             </div>
+
             <div class="hike-info">
                 <div class="hike-title-row">
-                    <h2 class="hike-title">{{ hike.data.title }}</h2>
+                    <span class="hike-list-status is-{{ status }}">
+                        {% if count == 0 %}
+                        <span class="hike-status-dot" aria-hidden="true"></span>收藏
+                        {% elif count >= 2 %}
+                        <span class="hike-status-dot" aria-hidden="true"></span>×{{ count }}
+                        {% else %}
+                        <span class="hike-status-dot" aria-hidden="true"></span>已走
+                        {% endif %}
+                    </span>
+                    <span class="hike-name-group">
+                        <h2 class="hike-title">{{ hike.data.title }}</h2>
+                        {% if hike.data.location %}
+                        <span class="hike-list-location">{{ hike.data.location }}</span>
+                        {% endif %}
+                    </span>
                     <time class="hike-date" datetime="{{ hike.date | isoDate }}">{{ hike.date | date('YYYY-MM-DD') }}</time>
                 </div>
+
                 {% if hike.data.route %}
                 <p class="hike-route">{{ hike.data.route | join(' · ') }}</p>
                 {% endif %}
+
                 {% if hike.data.distance or hike.data.elevation or hike.data.duration %}
                 <div class="hike-meta">
-                    {% if hike.data.distance %}<span>{{ hike.data.distance }} km</span>{% endif %}
-                    {% if hike.data.elevation %}<span>↑ {{ hike.data.elevation }} m</span>{% endif %}
-                    {% if hike.data.duration %}<span>{{ hike.data.duration }}</span>{% endif %}
+                    {% if hike.data.distance %}<span class="hike-meta-distance">{{ hike.data.distance }} km</span>{% endif %}
+                    {% if hike.data.elevation %}<span class="hike-meta-elevation">↑ {{ hike.data.elevation }} m</span>{% endif %}
+                    {% if hike.data.duration %}<span class="hike-meta-duration">{{ hike.data.duration }}</span>{% endif %}
                 </div>
                 {% endif %}
             </div>
         </a>
         {% endfor %}
     </div>
+
+    <div
+        class="hikes-empty"
+        id="hikes-empty"
+        hidden
+    >
+        <p class="hikes-empty-text">暂无匹配的线路</p>
+        <button
+            type="button"
+            class="hikes-reset-btn"
+            id="hikes-reset"
+        >重置筛选</button>
+    </div>
 </section>
+
+<script>
+  (() => {
+    const listEl = document.getElementById('hikes-list');
+    if (!listEl) return;
+
+    const cards = [...listEl.querySelectorAll('.hike-card')];
+    const statusTabs = [...document.querySelectorAll('[data-filter-status]')];
+    const locationChips = [...document.querySelectorAll('[data-filter-location]')];
+    const sortSelect = document.getElementById('hikes-sort');
+    const viewBtns = [...document.querySelectorAll('[data-view-mode]')];
+    const countEl = document.getElementById('hikes-visible-count');
+    const emptyEl = document.getElementById('hikes-empty');
+    const resetBtn = document.getElementById('hikes-reset');
+
+    const state = {
+      status: 'all',
+      location: 'all',
+      sort: 'date',
+      view: localStorage.getItem('hikes-view-mode') === 'list' ? 'list' : 'grid',
+    };
+
+    function matchesStatus(cardStatus, filterStatus) {
+      if (filterStatus === 'all') return true;
+      if (filterStatus === 'done') return cardStatus === 'done' || cardStatus === 'multi';
+      return cardStatus === filterStatus;
+    }
+
+    function compareCards(a, b) {
+      const dateDiff = b.dataset.date.localeCompare(a.dataset.date);
+      if (state.sort === 'date') return dateDiff;
+
+      const key = state.sort;
+      const diff = Number(b.dataset[key] || 0) - Number(a.dataset[key] || 0);
+      return diff !== 0 ? diff : dateDiff;
+    }
+
+    function applyView() {
+      listEl.dataset.view = state.view;
+      viewBtns.forEach((btn) => {
+        const active = btn.dataset.viewMode === state.view;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function render() {
+      const sorted = [...cards].sort(compareCards);
+      let visibleCount = 0;
+
+      sorted.forEach((card) => {
+        const statusOk = matchesStatus(card.dataset.status, state.status);
+        const locationOk = state.location === 'all' || card.dataset.location === state.location;
+        const visible = statusOk && locationOk;
+        card.hidden = !visible;
+        if (visible) visibleCount += 1;
+        listEl.appendChild(card);
+      });
+
+      if (countEl) {
+        countEl.textContent = `${visibleCount} routes`;
+      }
+      if (emptyEl) {
+        emptyEl.hidden = visibleCount > 0;
+      }
+    }
+
+    statusTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.status = tab.dataset.filterStatus;
+        statusTabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        render();
+      });
+    });
+
+    locationChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.location = chip.dataset.filterLocation;
+        locationChips.forEach((c) => {
+          c.classList.toggle('is-active', c === chip);
+        });
+        render();
+      });
+    });
+
+    if (sortSelect) {
+      sortSelect.addEventListener('change', () => {
+        state.sort = sortSelect.value;
+        render();
+      });
+    }
+
+    viewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.view = btn.dataset.viewMode;
+        localStorage.setItem('hikes-view-mode', state.view);
+        applyView();
+      });
+    });
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        state.status = 'all';
+        state.location = 'all';
+        statusTabs.forEach((t) => {
+          const active = t.dataset.filterStatus === 'all';
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        locationChips.forEach((c) => {
+          c.classList.toggle('is-active', c.dataset.filterLocation === 'all');
+        });
+        render();
+      });
+    }
+
+    applyView();
+    render();
+  })();
+</script>

@@ -12,6 +12,7 @@ layout: base.njk
             {%- endif %}
             <p class="map-post-subtitle">
                 <time datetime="{{ page.date | isoDate }}">{{ page.date | formatDate }}</time>
+                · {% if count === 0 %}收藏线路{% elif count > 1 %}已走 {{ count }} 次{% else %}已走 1 次{% endif %}
                 {%- if location %} · 📍{{ location }}{% endif -%}
                 {%- if distance %} · {{ distance }}km{% endif -%}
                 {%- if duration %} · {{ duration }}{% endif -%}

@@ -60,12 +60,19 @@ export default function (eleventyConfig) {
     return [...tagsSet].sort()
   })
 
-  // 徒步记录列表
-  eleventyConfig.addCollection('hikeList', collection =>
+  // 徒步记录列表（未填 count 默认按 1 次已走过处理，count: 0 表示收藏/计划线路）
+  const resolveHikeCount = (rawCount) => {
+    if (typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 0)
+      return Math.floor(rawCount)
+    return 1
+  }
+
+  const getHikeItems = collection =>
     collection.getAll()
       .filter(item => item.data.layout === 'map-post.njk')
       .sort((a, b) => b.date - a.date)
       .map((item) => {
+        item.data.hikeCount = resolveHikeCount(item.data.count)
         const dir = path.dirname(item.inputPath)
         const md = fs.readFileSync(item.inputPath, 'utf-8')
         const match = md.match(/```map\s*\n(.+?\.kml)\s*\n```/)
@@ -77,5 +84,49 @@ export default function (eleventyConfig) {
           }
         }
         return item
-      }))
+      })
+
+  eleventyConfig.addCollection('hikeList', getHikeItems)
+
+  // 徒步汇总统计与地区列表
+  eleventyConfig.addCollection('hikeStats', (collection) => {
+    const hikes = getHikeItems(collection)
+    const locationsSet = new Set()
+    let completedRoutes = 0
+    let plannedRoutes = 0
+    let multiRoutes = 0
+    let totalCheckins = 0
+    let totalDistance = 0
+    let totalElevation = 0
+
+    for (const item of hikes) {
+      const count = item.data.hikeCount
+      if (item.data.location)
+        locationsSet.add(item.data.location)
+
+      if (count === 0) {
+        plannedRoutes += 1
+        continue
+      }
+
+      completedRoutes += 1
+      if (count >= 2)
+        multiRoutes += 1
+
+      totalCheckins += count
+      totalDistance += (Number(item.data.distance) || 0) * count
+      totalElevation += (Number(item.data.elevation) || 0) * count
+    }
+
+    return {
+      totalRoutes: hikes.length,
+      completedRoutes,
+      plannedRoutes,
+      multiRoutes,
+      totalCheckins,
+      totalDistance: Number(totalDistance.toFixed(1)),
+      totalElevation: Math.round(totalElevation),
+      locations: [...locationsSet].sort((a, b) => a.localeCompare(b, 'zh-CN')),
+    }
+  })
 }
