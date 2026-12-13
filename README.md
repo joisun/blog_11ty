@@ -49,6 +49,60 @@ You can also run eleventy locally and then deploy it manually:
 
 `pnpm run build`
 
+# Hikes（徒步线路）
+
+徒步线路统一存放在 `src/posts/Hikes/` 下，每条线路一个目录，包含 `index.md` 和可选的 `track.kml` 轨迹文件：
+
+<!-- eslint-skip -->
+
+```text
+src/posts/Hikes/
+└── 2025-11-10-杭州疯浙线/
+    ├── index.md
+    └── track.kml
+```
+
+### Frontmatter 字段
+
+<!-- eslint-skip -->
+
+```yaml
+---
+title: 杭州疯浙线
+date: '2025-11-10'
+layout: map-post.njk
+count: 1
+location: 杭州临安
+distance: 22.5
+duration: 13h40m
+elevation: 1580
+route:
+  - 浙西天池
+  - 仙人顶
+  - 清凉峰
+---
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `layout` | 必填，固定为 `map-post.njk`，页面会按此归入 `/hikes/` 列表 |
+| `count` | 打卡次数：`0` 表示收藏/计划线路（卡片轨迹显示虚线，不计入累计统计）；`1` 表示已走过；`>= 2` 表示多刷（显示 `×N`）。省略时默认按 `1` 处理 |
+| `location` | 地区名称，列表页会自动聚合为地区筛选项 |
+| `distance` / `elevation` / `duration` | 距离（km）、累计爬升（m）、耗时，用于排序和顶部累计统计（按 `count` 累加） |
+| `route` | 途经点数组，卡片与详情页标题下方展示 |
+
+### 引用 KML 轨迹
+
+在 `index.md` 正文中使用 `map` 代码块指定同目录下的 KML 文件，构建时会自动生成列表页轨迹预览 SVG 并在详情页渲染交互地图：
+
+<!-- eslint-skip -->
+
+````markdown
+```map
+track.kml
+```
+````
+
 # Configuration
 
 All configuration files are located in the `_data` folder and are in `json` format.
