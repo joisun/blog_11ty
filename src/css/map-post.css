@@ -109,12 +109,195 @@ body:has(.map-post-layout) #footer {
 /* === 第一列：地图 === */
 .map-post-map {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding: 8px;
   min-height: 0;
 }
 
 .map-post-map .track-map-container {
+  flex: 1;
+  min-height: 0;
   border-radius: 8px;
+}
+
+/* === 海拔剖面图 === */
+.elevation-panel[hidden] {
+  display: none;
+}
+
+.elevation-panel {
+  flex-shrink: 0;
+  height: 118px;
+  display: flex;
+  flex-direction: column;
+  padding: 0.45rem 0.7rem 0.4rem;
+  border-radius: 8px;
+  border: 1px solid var(--c-border-color);
+  background: var(--c-surface-elevated);
+  user-select: none;
+}
+
+.elevation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.elevation-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.elevation-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--fg-deep);
+}
+
+.elevation-legend-bar {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444);
+}
+
+.elevation-range {
+  color: var(--fg-subtle);
+}
+
+.elevation-readout {
+  color: var(--accent-color);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.elevation-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 0.45rem;
+}
+
+.elevation-yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--fg-subtle);
+  text-align: right;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.elevation-plot-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elevation-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  color: var(--accent-color);
+  border-bottom: 1px solid var(--c-border-color);
+  cursor: crosshair;
+}
+
+.elevation-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.elevation-gridline {
+  stroke: var(--c-border-color);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.elevation-area {
+  fill: url(#elevation-area-grad);
+}
+
+.elevation-line {
+  fill: none;
+  stroke: url(#elevation-line-grad);
+  stroke-width: 1.85;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.elevation-cursor[hidden] {
+  display: none;
+}
+
+.elevation-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+.elevation-cursor-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--accent-color);
+  opacity: 0.55;
+}
+
+.elevation-cursor-dot {
+  position: absolute;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--accent-color);
+  border: 2px solid var(--c-surface-elevated);
+  box-shadow: 0 0 0 3px var(--accent-muted);
+}
+
+.elevation-xaxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--fg-subtle);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.elevation-map-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 3px var(--accent-muted);
 }
 
 /* === 第二列：路书面板 === */
@@ -400,15 +583,24 @@ body:has(.map-post-layout) #footer {
   .map-post-map {
     position: sticky;
     top: 0;
-    height: 40vh;
-    min-height: 250px;
+    height: 46vh;
+    min-height: 320px;
     z-index: 10;
     order: -1;
+    gap: 0;
     padding: 0;
   }
 
   .map-post-map .track-map-container {
     border-radius: 0;
+  }
+
+  .elevation-panel {
+    height: 96px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
   }
 
   .map-post-sidebar {

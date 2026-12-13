@@ -62,6 +62,89 @@
     </div>
 </div>
 
+<div class="elevation-panel" hidden>
+    <div class="elevation-header">
+        <div class="elevation-meta-left">
+            <span class="elevation-title">海拔</span>
+            <span class="elevation-legend-bar" aria-hidden="true"></span>
+            <span class="elevation-range"></span>
+        </div>
+        <div class="elevation-readout"></div>
+    </div>
+    <div class="elevation-body">
+        <div class="elevation-yaxis" aria-hidden="true">
+            <span class="elevation-y-max"></span>
+            <span class="elevation-y-mid"></span>
+            <span class="elevation-y-min"></span>
+        </div>
+        <div class="elevation-plot-col">
+            <div class="elevation-plot">
+                <svg
+                    class="elevation-svg"
+                    viewBox="0 0 1000 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                >
+                    <defs>
+                        <linearGradient
+                            id="elevation-line-grad"
+                            x1="0"
+                            y1="1"
+                            x2="0"
+                            y2="0"
+                        >
+                            <stop offset="0%" stop-color="#22c55e"/>
+                            <stop offset="50%" stop-color="#f59e0b"/>
+                            <stop offset="100%" stop-color="#ef4444"/>
+                        </linearGradient>
+                        <linearGradient
+                            id="elevation-area-grad"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                        >
+                            <stop
+                                offset="0%"
+                                stop-color="#ef4444"
+                                stop-opacity="0.26"
+                            />
+                            <stop
+                                offset="50%"
+                                stop-color="#f59e0b"
+                                stop-opacity="0.14"
+                            />
+                            <stop
+                                offset="100%"
+                                stop-color="#22c55e"
+                                stop-opacity="0.03"
+                            />
+                        </linearGradient>
+                    </defs>
+                    <line
+                        x1="0"
+                        y1="50"
+                        x2="1000"
+                        y2="50"
+                        class="elevation-gridline"
+                    />
+                    <path class="elevation-area" d=""/>
+                    <path class="elevation-line" d=""/>
+                </svg>
+                <div class="elevation-cursor" hidden>
+                    <div class="elevation-cursor-line"></div>
+                    <div class="elevation-cursor-dot"></div>
+                </div>
+            </div>
+            <div class="elevation-xaxis" aria-hidden="true">
+                <span class="elevation-x-start">0 km</span>
+                <span class="elevation-x-mid"></span>
+                <span class="elevation-x-end"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
 <style>
 .track-map-container {
     width: 100%; height: 100%; overflow: hidden;
@@ -212,19 +295,276 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
         const labelsLayer = new AMap.LabelsLayer({ zooms: [3, 20], zIndex: 1000, collision: false });
         map.add(labelsLayer);
 
-        // 渲染轨迹线（使用 togeojson 解析结果）
+        // 渲染轨迹线（使用 togeojson 解析结果，有海拔数据时按海拔低→高渐变着色）
         const isDark = () => document.documentElement.classList.contains('dark');
         const trackColor = () => isDark() ? '#e5e7eb' : '#374151';
-        const polylines = [];
+        const plainPolylines = [];
+        const trackPolylines = [];
+        const trackPoints = [];
+        const featureSegments = [];
+        let cumulativeDist = 0;
+
+        function haversineKm(a, b) {
+            const toRad = d => d * Math.PI / 180;
+            const dLat = toRad(b[1] - a[1]);
+            const dLng = toRad(b[0] - a[0]);
+            const lat1 = toRad(a[1]);
+            const lat2 = toRad(b[1]);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+            return 2 * 6371 * Math.asin(Math.sqrt(h));
+        }
+
+        function elevationToColor(t) {
+            const clamped = Math.max(0, Math.min(1, t));
+            const stops = [
+                [34, 197, 94],   // 低海拔：绿 (#22c55e)
+                [245, 158, 11],  // 中海拔：琥珀黄 (#f59e0b)
+                [239, 68, 68],   // 高海拔：红 (#ef4444)
+            ];
+            const scaled = clamped * (stops.length - 1);
+            const idx = Math.min(stops.length - 2, Math.floor(scaled));
+            const frac = scaled - idx;
+            const c0 = stops[idx];
+            const c1 = stops[idx + 1];
+            const r = Math.round(c0[0] + (c1[0] - c0[0]) * frac);
+            const g = Math.round(c0[1] + (c1[1] - c0[1]) * frac);
+            const b = Math.round(c0[2] + (c1[2] - c0[2]) * frac);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
         geo.features.forEach(f => {
             if (f.geometry.type === 'LineString' || f.geometry.type === 'MultiLineString') {
-                const coords = extractCoords(f.geometry).map(c => wgs84togcj02(c[0], c[1]));
-                allCoords.push(...coords);
-                const pl = new AMap.Polyline({ path: coords, strokeColor: trackColor(), strokeWeight: 3, strokeOpacity: 0.9, lineJoin: 'round' });
-                map.add(pl);
-                polylines.push(pl);
+                const rawCoords = extractCoords(f.geometry);
+                const segPoints = [];
+                rawCoords.forEach((c) => {
+                    const pos = wgs84togcj02(c[0], c[1]);
+                    if (trackPoints.length > 0) {
+                        const prev = trackPoints[trackPoints.length - 1];
+                        cumulativeDist += haversineKm(prev.wgs, c);
+                    }
+                    const ele = Number.isFinite(c[2]) ? Number(c[2]) : null;
+                    const pt = { pos, wgs: [c[0], c[1]], ele, dist: cumulativeDist };
+                    trackPoints.push(pt);
+                    segPoints.push(pt);
+                    allCoords.push(pos);
+                });
+                if (segPoints.length >= 2) featureSegments.push(segPoints);
             }
         });
+
+        const validEles = trackPoints.filter(p => p.ele !== null).map(p => p.ele);
+        const hasElevationRange = validEles.length >= 2 && Math.max(...validEles) > Math.min(...validEles);
+        const eleMinGlobal = hasElevationRange ? Math.min(...validEles) : 0;
+        const eleSpanGlobal = hasElevationRange ? Math.max(...validEles) - eleMinGlobal : 1;
+
+        featureSegments.forEach((segPoints) => {
+            if (!hasElevationRange) {
+                const pl = new AMap.Polyline({
+                    path: segPoints.map(p => p.pos),
+                    strokeColor: trackColor(),
+                    strokeWeight: 3,
+                    strokeOpacity: 0.9,
+                    lineJoin: 'round',
+                });
+                map.add(pl);
+                plainPolylines.push(pl);
+                trackPolylines.push(pl);
+                return;
+            }
+
+            // 按 12 档海拔分桶合并连续线段，兼顾渐变平滑与渲染性能
+            const buckets = 12;
+            let curBucket = -1;
+            let curPath = [];
+
+            const flushSegment = () => {
+                if (curPath.length < 2) return;
+                const color = elevationToColor(curBucket / (buckets - 1));
+                const pl = new AMap.Polyline({
+                    path: curPath,
+                    strokeColor: color,
+                    strokeWeight: 3.5,
+                    strokeOpacity: 0.92,
+                    lineJoin: 'round',
+                    lineCap: 'round',
+                });
+                map.add(pl);
+                trackPolylines.push(pl);
+            };
+
+            segPoints.forEach((pt, idx) => {
+                const t = pt.ele !== null ? (pt.ele - eleMinGlobal) / eleSpanGlobal : 0;
+                const bucket = Math.min(buckets - 1, Math.max(0, Math.floor(t * buckets)));
+                if (idx === 0) {
+                    curBucket = bucket;
+                    curPath = [pt.pos];
+                    return;
+                }
+                if (bucket === curBucket) {
+                    curPath.push(pt.pos);
+                } else {
+                    curPath.push(pt.pos);
+                    flushSegment();
+                    curBucket = bucket;
+                    curPath = [pt.pos];
+                }
+            });
+            flushSegment();
+        });
+
+        // === 海拔剖面图 ===
+        const elevationPanel = document.querySelector('.elevation-panel');
+        let elevationController = null;
+
+        function initElevationChart() {
+            if (!elevationPanel || trackPoints.length < 2) return null;
+            const validPoints = trackPoints.filter(p => p.ele !== null);
+            if (validPoints.length < 2) return null;
+
+            const eles = validPoints.map(p => p.ele);
+            const rawMin = Math.min(...eles);
+            const rawMax = Math.max(...eles);
+            if (rawMax === 0 && rawMin === 0) return null;
+
+            const totalDist = validPoints[validPoints.length - 1].dist || 1;
+            const pad = Math.max(10, (rawMax - rawMin) * 0.12);
+            const minY = Math.max(0, Math.floor((rawMin - pad) / 10) * 10);
+            const maxY = Math.ceil((rawMax + pad) / 10) * 10;
+            const spanY = Math.max(1, maxY - minY);
+
+            // 抽稀到约 240 个点用于 SVG 绘制
+            const maxSamples = 240;
+            const sampled = [];
+            if (validPoints.length <= maxSamples) {
+                sampled.push(...validPoints);
+            } else {
+                const step = (validPoints.length - 1) / (maxSamples - 1);
+                for (let i = 0; i < maxSamples; i++) {
+                    sampled.push(validPoints[Math.round(i * step)]);
+                }
+            }
+
+            const toX = dist => (dist / totalDist) * 1000;
+            const toY = ele => (1 - (ele - minY) / spanY) * 100;
+
+            const lineParts = sampled.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.dist).toFixed(1)},${toY(p.ele).toFixed(1)}`);
+            const lineD = lineParts.join(' ');
+            const areaD = `${lineD} L1000,100 L0,100 Z`;
+
+            elevationPanel.querySelector('.elevation-line').setAttribute('d', lineD);
+            elevationPanel.querySelector('.elevation-area').setAttribute('d', areaD);
+            elevationPanel.querySelector('.elevation-range').textContent = `${Math.round(rawMin)}m – ${Math.round(rawMax)}m`;
+            elevationPanel.querySelector('.elevation-y-max').textContent = `${maxY}m`;
+            elevationPanel.querySelector('.elevation-y-mid').textContent = `${Math.round((minY + maxY) / 2)}m`;
+            elevationPanel.querySelector('.elevation-y-min').textContent = `${minY}m`;
+            elevationPanel.querySelector('.elevation-x-mid').textContent = `${(totalDist / 2).toFixed(1)} km`;
+            elevationPanel.querySelector('.elevation-x-end').textContent = `${totalDist.toFixed(1)} km`;
+
+            const plotEl = elevationPanel.querySelector('.elevation-plot');
+            const cursorEl = elevationPanel.querySelector('.elevation-cursor');
+            const cursorDot = elevationPanel.querySelector('.elevation-cursor-dot');
+            const readoutEl = elevationPanel.querySelector('.elevation-readout');
+
+            let focusedState = null;
+            let hoverMarker = null;
+
+            function renderCursor(pt, label) {
+                if (!pt) {
+                    cursorEl.hidden = true;
+                    readoutEl.textContent = '';
+                    return;
+                }
+                const xPct = (pt.dist / totalDist) * 100;
+                const yPct = (1 - (pt.ele - minY) / spanY) * 100;
+                cursorEl.hidden = false;
+                cursorEl.style.left = `${xPct}%`;
+                cursorDot.style.top = `${yPct}%`;
+                const prefix = label ? `${label} · ` : '';
+                readoutEl.textContent = `${prefix}${pt.dist.toFixed(1)} km · ${Math.round(pt.ele)} m`;
+            }
+
+            function findNearestByPos(pos) {
+                let best = validPoints[0];
+                let bestDistSq = Infinity;
+                for (let i = 0; i < validPoints.length; i++) {
+                    const p = validPoints[i];
+                    const dx = p.pos[0] - pos[0];
+                    const dy = p.pos[1] - pos[1];
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < bestDistSq) {
+                        bestDistSq = d2;
+                        best = p;
+                    }
+                }
+                return best;
+            }
+
+            function findNearestByDist(targetDist) {
+                let lo = 0;
+                let hi = validPoints.length - 1;
+                while (lo < hi) {
+                    const mid = (lo + hi) >> 1;
+                    if (validPoints[mid].dist < targetDist) lo = mid + 1;
+                    else hi = mid;
+                }
+                return validPoints[lo];
+            }
+
+            plotEl.addEventListener('mousemove', (e) => {
+                const rect = plotEl.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const pt = findNearestByDist(ratio * totalDist);
+                renderCursor(pt, '');
+
+                if (!hoverMarker) {
+                    hoverMarker = new AMap.Marker({
+                        position: pt.pos,
+                        content: '<div class="elevation-map-dot"></div>',
+                        offset: new AMap.Pixel(-6, -6),
+                        zIndex: 220,
+                    });
+                    map.add(hoverMarker);
+                } else {
+                    hoverMarker.setPosition(pt.pos);
+                }
+            });
+
+            plotEl.addEventListener('mouseleave', () => {
+                if (hoverMarker) {
+                    map.remove(hoverMarker);
+                    hoverMarker = null;
+                }
+                if (focusedState) renderCursor(focusedState.pt, focusedState.label);
+                else renderCursor(null, '');
+            });
+
+            plotEl.addEventListener('click', (e) => {
+                const rect = plotEl.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const pt = findNearestByDist(ratio * totalDist);
+                map.panTo(pt.pos);
+            });
+
+            elevationPanel.hidden = false;
+
+            return {
+                focusPoi(poi) {
+                    if (!poi) {
+                        focusedState = null;
+                        renderCursor(null, '');
+                        return;
+                    }
+                    let pt;
+                    if (poi.type === 'start') pt = validPoints[0];
+                    else if (poi.type === 'end') pt = validPoints[validPoints.length - 1];
+                    else pt = findNearestByPos(poi.pos);
+                    focusedState = { pt, label: poi.name };
+                    renderCursor(pt, poi.name);
+                },
+            };
+        }
+
+        elevationController = initElevationChart();
 
         // 直接从 XML DOM 提取 POI（togeojson 会丢失未命名点的 HTML description）
         function parsePlacemark(placemark) {
@@ -287,14 +627,26 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
         poiList.push(...realPois);
         if (endPoi) poiList.push(endPoi);
 
+        const fitTrackView = (immediately = false) => {
+            if (trackPolylines.length > 0) {
+                map.setFitView(trackPolylines, immediately, [48, 48, 48, 48]);
+            } else {
+                map.setFitView(null, immediately);
+            }
+        };
+
         if (allCoords.length > 0) {
             map.add(new AMap.Marker({ position: allCoords[0], content: '<div class="start-point-wrap"><div class="start-point-inner"></div></div>', offset: new AMap.Pixel(-10, -10) }));
             map.add(new AMap.Marker({ position: allCoords[allCoords.length - 1], content: '<div class="end-flag-svg"><svg viewBox="0 0 256 256"><path fill="currentColor" d="M227.32 48.75a8 8 0 0 0-8.56 1.25c-28 24.22-51.72 12.48-79.21-1.13C111.07 34.76 78.78 18.79 42.76 50A8 8 0 0 0 40 56v168a8 8 0 0 0 16 0v-44.23c26.79-21.16 49.87-9.75 76.45 3.41c16.4 8.11 34.06 16.85 53 16.85c13.93 0 28.54-4.75 43.82-18a8 8 0 0 0 2.76-6V56a8 8 0 0 0-4.71-7.25M56 160.44v-50.56c16.85-11.28 32.64-11.59 48-7.34v51.74c-15.13-3.81-31.13-3.57-48 6.16m48-109.57c9.25 2.83 18.61 7.45 28.45 12.32c11.26 5.57 23.11 11.43 35.55 14.56v51.74c15.35 4.25 31.14 3.94 48-7.35v50.11c-16.87 13.32-32.27 13.72-48 8.91v-51.67c-21.62-6-42.38-21-64-26.95Z"/></svg></div>' }));
-            map.setFitView();
+            // 等海拔面板展开并完成容器重排后再居中，避免按旧高度算得过放大
+            requestAnimationFrame(() => {
+                map.resize();
+                fitTrackView(true);
+            });
         }
 
-        // 回中按钮
-        recenterBtn.onclick = () => map.setFitView();
+        // 回中按钮（只按轨迹线居中，忽略 KML 中可能存在的偏远脏 POI 点）
+        recenterBtn.onclick = () => fitTrackView(false);
 
         // === 路书交互 ===
         const rbList = document.querySelector('.rb-list');
@@ -387,6 +739,7 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
                     map.add(activeMarker);
                 }
                 map.setZoomAndCenter(17, poi.pos, false, 300);
+                elevationController?.focusPoi(poi);
             }
 
             // SVG 图标常量（路书用）
@@ -521,11 +874,11 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
             });
         }
 
-        // 监听主题切换 → 同步地图样式 + 轨迹线颜色
+        // 监听主题切换 → 同步地图样式 + 无海拔轨迹线颜色
         document.addEventListener('theme-change', (e) => {
             map.setMapStyle(e.detail.dark ? 'amap://styles/darkblue' : 'amap://styles/whitesmoke');
             const color = e.detail.dark ? '#e5e7eb' : '#374151';
-            polylines.forEach(pl => pl.setOptions({ strokeColor: color }));
+            plainPolylines.forEach(pl => pl.setOptions({ strokeColor: color }));
         });
 
         // 更新状态为就绪

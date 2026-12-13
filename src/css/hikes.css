@@ -7,7 +7,23 @@
 }
 
 #main-content:has(.hikes-page) {
-  max-width: 960px;
+  max-width: 1200px;
+  padding-top: 1.5rem;
+}
+
+/* === Compact Single-Row Header === */
+.hikes-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hikes-title {
+  font-size: 1.25rem;
 }
 
 /* === Summary Stats Strip === */
@@ -16,9 +32,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
-  margin-top: 0.55rem;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -198,8 +213,8 @@
 /* === Grid View (Default) === */
 .hikes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 1.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 1.25rem;
 }
 
 .hike-card[hidden] {
@@ -257,9 +272,39 @@
   transform: scale(1.04);
 }
 
-/* Planned / bookmarked route: dashed, muted track */
+/* Completed route: lit-up elevation track */
+.hike-card[data-status='done'] .hike-cover svg,
+.hike-card[data-status='multi'] .hike-cover svg {
+  color: var(--success);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--success) 24%, transparent));
+}
+
+.hike-card[data-status='done'] .hike-cover svg polyline:not(.track-seg),
+.hike-card[data-status='multi'] .hike-cover svg polyline:not(.track-seg) {
+  stroke: var(--success);
+  stroke-width: 2;
+  opacity: 0.92;
+}
+
+.hike-card[data-status='done'] .hike-cover svg .track-seg,
+.hike-card[data-status='multi'] .hike-cover svg .track-seg {
+  stroke-width: 2.1;
+  opacity: 0.95;
+}
+
+/* Planned / bookmarked route: dimmed dashed track, reveals color on hover */
 .hike-card[data-status='planned'] .hike-cover svg {
-  opacity: 0.45;
+  opacity: 0.42;
+  filter: grayscale(0.65);
+  transition:
+    transform 0.3s var(--ease-out-quart),
+    opacity 0.22s ease,
+    filter 0.22s ease;
+}
+
+.hike-card[data-status='planned']:hover .hike-cover svg {
+  opacity: 0.85;
+  filter: grayscale(0.1);
 }
 
 .hike-card[data-status='planned'] .hike-cover svg polyline {
@@ -298,6 +343,25 @@
 .hike-location-badge {
   right: 0.6rem;
   color: var(--fg-muted);
+}
+
+.hike-cover-meta {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-surface) 75%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--fg-deep);
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .hike-status-dot {
@@ -357,6 +421,7 @@
 }
 
 .hike-name-group {
+  flex: 1;
   min-width: 0;
 }
 
@@ -371,6 +436,39 @@
   font-weight: 600;
   color: var(--fg-deeper);
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hike-title-text {
+  display: inline-block;
+}
+
+.hike-card:hover .hike-title.is-overflow {
+  text-overflow: clip;
+}
+
+.hike-card:hover .hike-title.is-overflow .hike-title-text {
+  animation: hike-marquee var(--marquee-duration, 3.6s) ease-in-out infinite alternate;
+}
+
+@keyframes hike-marquee {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+
+  85%,
+  100% {
+    transform: translateX(var(--marquee-offset, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hike-card:hover .hike-title.is-overflow .hike-title-text {
+    animation: none;
+  }
 }
 
 .hike-date {
@@ -391,7 +489,7 @@
 }
 
 .hike-meta {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   gap: 0.65rem;
   margin-top: 0.25rem;
@@ -434,7 +532,7 @@
 .hikes-grid[data-view='list'] .hike-info {
   width: 100%;
   display: grid;
-  grid-template-columns: 3.6rem minmax(0, 1fr) auto 5.8rem;
+  grid-template-columns: 5.2rem minmax(0, 1fr) auto 5.8rem;
   align-items: center;
   column-gap: 0.85rem;
   padding: 0.68rem 0.5rem;
@@ -450,13 +548,14 @@
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  width: 3.6rem;
+  width: 5.2rem;
   padding: 0.1rem 0.42rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--c-border-color);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   line-height: 1.3;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -587,6 +686,6 @@
     display: flex;
     gap: 0.65rem;
     text-align: left;
-    padding-left: 4.1rem;
+    padding-left: 5.7rem;
   }
 }

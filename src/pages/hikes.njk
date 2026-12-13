@@ -8,11 +8,7 @@ permalink: /hikes/
 
 <section class="hikes-page" data-pagefind-body>
     <header class="page-header hikes-header">
-        <div class="page-header-row">
-            <h1 class="page-title">Hikes</h1>
-            <span class="page-count" id="hikes-visible-count">{{ stats.totalRoutes }} routes</span>
-        </div>
-
+        <h1 class="page-title hikes-title">Hikes</h1>
         <div class="hikes-stats" aria-label="徒步统计">
             <span class="hikes-stat">
                 <span class="hikes-stat-label">已走</span>
@@ -31,7 +27,6 @@ permalink: /hikes/
             {% if stats.totalDistance > 0 %}
             <span class="hikes-stat-sep" aria-hidden="true">·</span>
             <span class="hikes-stat">
-                <span class="hikes-stat-label">累计</span>
                 <strong class="hikes-stat-value">{{ stats.totalDistance }} km</strong>
             </span>
             {% endif %}
@@ -288,15 +283,20 @@ permalink: /hikes/
                 <span class="hike-status-badge is-{{ status }}">
                     {% if count == 0 %}
                     <span class="hike-status-dot" aria-hidden="true"></span>收藏
-                    {% elif count >= 2 %}
-                    <span class="hike-status-dot" aria-hidden="true"></span>×{{ count }}
                     {% else %}
-                    <span class="hike-status-dot" aria-hidden="true"></span>已走
+                    <span class="hike-status-dot" aria-hidden="true"></span>已走 {{ count }} 次
                     {% endif %}
                 </span>
 
                 {% if hike.data.location %}
                 <span class="hike-location-badge">{{ hike.data.location }}</span>
+                {% endif %}
+
+                {% if hike.data.distance or hike.data.elevation %}
+                <div class="hike-cover-meta">
+                    {% if hike.data.distance %}<span>{{ hike.data.distance }} km</span>{% endif %}
+                    {% if hike.data.elevation %}<span>↑ {{ hike.data.elevation }} m</span>{% endif %}
+                </div>
                 {% endif %}
             </div>
 
@@ -305,14 +305,14 @@ permalink: /hikes/
                     <span class="hike-list-status is-{{ status }}">
                         {% if count == 0 %}
                         <span class="hike-status-dot" aria-hidden="true"></span>收藏
-                        {% elif count >= 2 %}
-                        <span class="hike-status-dot" aria-hidden="true"></span>×{{ count }}
                         {% else %}
-                        <span class="hike-status-dot" aria-hidden="true"></span>已走
+                        <span class="hike-status-dot" aria-hidden="true"></span>已走 {{ count }} 次
                         {% endif %}
                     </span>
                     <span class="hike-name-group">
-                        <h2 class="hike-title">{{ hike.data.title }}</h2>
+                        <h2 class="hike-title" title="{{ hike.data.title }}">
+                            <span class="hike-title-text">{{ hike.data.title }}</span>
+                        </h2>
                         {% if hike.data.location %}
                         <span class="hike-list-location">{{ hike.data.location }}</span>
                         {% endif %}
@@ -360,7 +360,6 @@ permalink: /hikes/
     const locationChips = [...document.querySelectorAll('[data-filter-location]')];
     const sortSelect = document.getElementById('hikes-sort');
     const viewBtns = [...document.querySelectorAll('[data-view-mode]')];
-    const countEl = document.getElementById('hikes-visible-count');
     const emptyEl = document.getElementById('hikes-empty');
     const resetBtn = document.getElementById('hikes-reset');
 
@@ -386,6 +385,25 @@ permalink: /hikes/
       return diff !== 0 ? diff : dateDiff;
     }
 
+    function updateTitleMarquees() {
+      cards.forEach((card) => {
+        if (card.hidden) return;
+        const titleEl = card.querySelector('.hike-title');
+        if (!titleEl) return;
+        const overflow = titleEl.scrollWidth - titleEl.clientWidth;
+        if (overflow > 2) {
+          titleEl.classList.add('is-overflow');
+          titleEl.style.setProperty('--marquee-offset', `-${overflow + 4}px`);
+          const duration = Math.max(2.4, Math.min(7, overflow / 28 + 1.8));
+          titleEl.style.setProperty('--marquee-duration', `${duration.toFixed(2)}s`);
+        } else {
+          titleEl.classList.remove('is-overflow');
+          titleEl.style.removeProperty('--marquee-offset');
+          titleEl.style.removeProperty('--marquee-duration');
+        }
+      });
+    }
+
     function applyView() {
       listEl.dataset.view = state.view;
       viewBtns.forEach((btn) => {
@@ -393,6 +411,7 @@ permalink: /hikes/
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-pressed', String(active));
       });
+      requestAnimationFrame(updateTitleMarquees);
     }
 
     function render() {
@@ -408,12 +427,11 @@ permalink: /hikes/
         listEl.appendChild(card);
       });
 
-      if (countEl) {
-        countEl.textContent = `${visibleCount} routes`;
-      }
       if (emptyEl) {
         emptyEl.hidden = visibleCount > 0;
       }
+
+      requestAnimationFrame(updateTitleMarquees);
     }
 
     statusTabs.forEach((tab) => {
@@ -468,6 +486,12 @@ permalink: /hikes/
         render();
       });
     }
+
+    let resizeRaf = 0;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(updateTitleMarquees);
+    });
 
     applyView();
     render();
