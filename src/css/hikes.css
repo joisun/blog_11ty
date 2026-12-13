@@ -124,22 +124,49 @@
   gap: 0.5rem;
 }
 
-.hikes-sort {
-  height: 2rem;
-  padding: 0 0.65rem;
+.hikes-sort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.18rem;
   border-radius: var(--radius-sm);
+  background: var(--c-surface);
   border: 1px solid var(--c-border-color);
-  background: var(--c-surface-elevated);
-  color: var(--fg);
-  font-size: 0.78rem;
-  cursor: pointer;
-  transition: border-color 0.16s ease;
 }
 
-.hikes-sort:hover,
-.hikes-sort:focus-visible {
-  border-color: var(--c-border-strong);
-  outline: none;
+.hikes-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 1.6rem;
+  padding: 0 0.52rem;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.hikes-sort-btn:hover {
+  color: var(--fg-deep);
+}
+
+.hikes-sort-btn.is-active {
+  background: var(--c-surface-elevated);
+  color: var(--fg-deeper);
+  box-shadow: var(--shadow-xs);
+}
+
+.hikes-sort-dir {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1;
 }
 
 .hikes-view-toggle {

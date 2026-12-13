@@ -89,16 +89,48 @@ permalink: /hikes/
             </div>
 
             <div class="hikes-actions">
-                <select
-                    class="hikes-sort"
-                    id="hikes-sort"
+                <div
+                    class="hikes-sort-group"
+                    role="group"
                     aria-label="排序方式"
                 >
-                    <option value="date">最近日期</option>
-                    <option value="count">打卡次数</option>
-                    <option value="distance">距离最长</option>
-                    <option value="elevation">爬升最高</option>
-                </select>
+                    <button
+                        type="button"
+                        class="hikes-sort-btn is-active"
+                        data-sort-key="date"
+                        aria-pressed="true"
+                    >
+                        <span>日期</span>
+                        <span class="hikes-sort-dir" aria-hidden="true">↓</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="hikes-sort-btn"
+                        data-sort-key="distance"
+                        aria-pressed="false"
+                    >
+                        <span>里程</span>
+                        <span class="hikes-sort-dir" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="hikes-sort-btn"
+                        data-sort-key="elevation"
+                        aria-pressed="false"
+                    >
+                        <span>爬升</span>
+                        <span class="hikes-sort-dir" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="hikes-sort-btn"
+                        data-sort-key="count"
+                        aria-pressed="false"
+                    >
+                        <span>打卡</span>
+                        <span class="hikes-sort-dir" aria-hidden="true"></span>
+                    </button>
+                </div>
 
                 <div
                     class="hikes-view-toggle"
@@ -358,7 +390,7 @@ permalink: /hikes/
     const cards = [...listEl.querySelectorAll('.hike-card')];
     const statusTabs = [...document.querySelectorAll('[data-filter-status]')];
     const locationChips = [...document.querySelectorAll('[data-filter-location]')];
-    const sortSelect = document.getElementById('hikes-sort');
+    const sortBtns = [...document.querySelectorAll('[data-sort-key]')];
     const viewBtns = [...document.querySelectorAll('[data-view-mode]')];
     const emptyEl = document.getElementById('hikes-empty');
     const resetBtn = document.getElementById('hikes-reset');
@@ -367,6 +399,7 @@ permalink: /hikes/
       status: 'all',
       location: 'all',
       sort: 'date',
+      sortDir: 'desc',
       view: localStorage.getItem('hikes-view-mode') === 'list' ? 'list' : 'grid',
     };
 
@@ -377,12 +410,29 @@ permalink: /hikes/
     }
 
     function compareCards(a, b) {
+      const aDone = Number(a.dataset.count || 0) > 0 ? 1 : 0;
+      const bDone = Number(b.dataset.count || 0) > 0 ? 1 : 0;
+      if (aDone !== bDone) return bDone - aDone;
+
+      const dir = state.sortDir === 'asc' ? -1 : 1;
       const dateDiff = b.dataset.date.localeCompare(a.dataset.date);
-      if (state.sort === 'date') return dateDiff;
+      if (state.sort === 'date') return dateDiff * dir;
 
       const key = state.sort;
       const diff = Number(b.dataset[key] || 0) - Number(a.dataset[key] || 0);
-      return diff !== 0 ? diff : dateDiff;
+      return diff !== 0 ? diff * dir : dateDiff;
+    }
+
+    function syncSortButtons() {
+      sortBtns.forEach((btn) => {
+        const active = btn.dataset.sortKey === state.sort;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+        const dirEl = btn.querySelector('.hikes-sort-dir');
+        if (dirEl) {
+          dirEl.textContent = active ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
+        }
+      });
     }
 
     function updateTitleMarquees() {
@@ -456,12 +506,19 @@ permalink: /hikes/
       });
     });
 
-    if (sortSelect) {
-      sortSelect.addEventListener('change', () => {
-        state.sort = sortSelect.value;
+    sortBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sortKey;
+        if (state.sort === key) {
+          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          state.sort = key;
+          state.sortDir = 'desc';
+        }
+        syncSortButtons();
         render();
       });
-    }
+    });
 
     viewBtns.forEach((btn) => {
       btn.addEventListener('click', () => {

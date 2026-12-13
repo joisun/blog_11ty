@@ -143,7 +143,6 @@ export default function (eleventyConfig) {
   const getHikeItems = collection =>
     collection.getAll()
       .filter(item => item.data.layout === 'map-post.njk')
-      .sort((a, b) => b.date - a.date)
       .map((item) => {
         item.data.hikeCount = resolveHikeCount(item.data.count)
         const dir = path.dirname(item.inputPath)
@@ -157,6 +156,10 @@ export default function (eleventyConfig) {
           }
         }
         return item
+      })
+      .sort((a, b) => {
+        const doneDiff = Number(b.data.hikeCount > 0) - Number(a.data.hikeCount > 0)
+        return doneDiff !== 0 ? doneDiff : b.date - a.date
       })
 
   eleventyConfig.addCollection('hikeList', getHikeItems)
