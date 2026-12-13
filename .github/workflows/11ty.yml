@@ -12,9 +12,9 @@ on:
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
-# concurrency:
-#   group: "pages"
-#   cancel-in-progress: false
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   # Build job
@@ -34,6 +34,16 @@ jobs:
         run: pnpm install
       - name: Setup Pages
         uses: actions/configure-pages@v4
+      - name: Get cache month key
+        id: cache-month
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Cache processed images
+        uses: actions/cache@v4
+        with:
+          path: _site/images
+          key: eleventy-img-${{ steps.cache-month.outputs.month }}-${{ hashFiles('src/posts/**/*.png', 'src/posts/**/*.jpg', 'src/posts/**/*.jpeg', 'src/posts/**/*.gif', 'src/posts/**/*.webp') }}
+          restore-keys: |
+            eleventy-img-${{ steps.cache-month.outputs.month }}-
       - name: Build
         run: pnpm run build
 
