@@ -6,7 +6,7 @@ A minimalist blog template for the [eleventy](https://www.11ty.dev/) static site
 
 ---
 
-## [Check out the demo page](https://joisun.github.io/blog_11ty/)
+## [我的博客页面](https://sunzy.site/)
 
 # Features
 
