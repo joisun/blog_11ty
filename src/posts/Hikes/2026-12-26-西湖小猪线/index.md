@@ -1,8 +1,8 @@
 ---
 title: 西湖小猪线
-date: '2026-11-25'
+date: '2026-12-26'
 layout: map-post.njk
-count: 0
+count: 1
 location: 杭州上城
 distance: 13.8
 elevation: 601
