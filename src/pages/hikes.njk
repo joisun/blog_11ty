@@ -286,7 +286,7 @@ permalink: /hikes/
             data-status="{{ status }}"
             data-count="{{ count }}"
             data-location="{{ hike.data.location or '' }}"
-            data-date="{{ hike.date | isoDate }}"
+            data-date="{{ hike.data.hikeLatestDate | isoDate }}"
             data-distance="{{ hike.data.distance or 0 }}"
             data-elevation="{{ hike.data.elevation or 0 }}"
         >
@@ -349,7 +349,7 @@ permalink: /hikes/
                         <span class="hike-list-location">{{ hike.data.location }}</span>
                         {% endif %}
                     </span>
-                    <time class="hike-date" datetime="{{ hike.date | isoDate }}">{{ hike.date | date('YYYY-MM-DD') }}</time>
+                    <time class="hike-date" datetime="{{ hike.data.hikeLatestDate | isoDate }}">{{ hike.data.hikeLatestDate | date('YYYY-MM-DD') }}</time>
                 </div>
 
                 {% if hike.data.route %}

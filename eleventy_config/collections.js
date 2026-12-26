@@ -2,6 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { kml } from '@tmcw/togeojson'
 import { DOMParser } from '@xmldom/xmldom'
+import {
+  normalizeHikeCheckins,
+  resolveHikeCount,
+  resolveHikeLatestDate,
+} from './utils/hike.js'
 
 function elevationToColor(t) {
   const clamped = Math.max(0, Math.min(1, t))
@@ -133,18 +138,15 @@ export default function (eleventyConfig) {
     return [...tagsSet].sort()
   })
 
-  // 徒步记录列表（未填 count 默认按 1 次已走过处理，count: 0 表示收藏/计划线路）
-  const resolveHikeCount = (rawCount) => {
-    if (typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 0)
-      return Math.floor(rawCount)
-    return 1
-  }
-
+  // 徒步记录列表（优先使用 checkins 条数；否则未填 count 默认按 1 次已走过处理，count: 0 表示收藏/计划线路）
   const getHikeItems = collection =>
     collection.getAll()
       .filter(item => item.data.layout === 'map-post.njk')
       .map((item) => {
-        item.data.hikeCount = resolveHikeCount(item.data.count)
+        const checkins = normalizeHikeCheckins(item.data.checkins)
+        item.data.hikeCheckins = checkins
+        item.data.hikeCount = resolveHikeCount(item.data.count, checkins)
+        item.data.hikeLatestDate = resolveHikeLatestDate(item.date, checkins)
         const dir = path.dirname(item.inputPath)
         const md = fs.readFileSync(item.inputPath, 'utf-8')
         const match = md.match(/```map\s*\n(.+?\.kml)\s*\n```/)
@@ -159,7 +161,7 @@ export default function (eleventyConfig) {
       })
       .sort((a, b) => {
         const doneDiff = Number(b.data.hikeCount > 0) - Number(a.data.hikeCount > 0)
-        return doneDiff !== 0 ? doneDiff : b.date - a.date
+        return doneDiff !== 0 ? doneDiff : b.data.hikeLatestDate - a.data.hikeLatestDate
       })
 
   eleventyConfig.addCollection('hikeList', getHikeItems)

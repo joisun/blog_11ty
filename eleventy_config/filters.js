@@ -1,5 +1,10 @@
 import dayjs from 'dayjs'
 import readingTime from 'reading-time'
+import {
+  normalizeHikeCheckins,
+  resolveHikeCount,
+  resolveHikeLatestDate,
+} from './utils/hike.js'
 
 export default function (eleventyConfig) {
   // Filters
@@ -27,6 +32,14 @@ export default function (eleventyConfig) {
 
   eleventyConfig.addFilter('currentYear', () => {
     return new Date().getFullYear()
+  })
+
+  eleventyConfig.addFilter('normalizeHikeCheckins', normalizeHikeCheckins)
+  eleventyConfig.addFilter('resolveHikeCount', resolveHikeCount)
+  eleventyConfig.addFilter('resolveHikeLatestDate', resolveHikeLatestDate)
+  eleventyConfig.addFilter('formatNumber', (value) => {
+    const num = Number(value)
+    return Number.isFinite(num) ? num.toLocaleString('en-US') : value
   })
 
   // console.log filter

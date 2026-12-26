@@ -463,6 +463,73 @@ body:has(.map-post-layout) #footer {
   visibility: hidden;
 }
 
+/* 打卡记录 */
+.hike-checkins {
+  margin-bottom: 1.5rem;
+}
+
+.hike-checkins-title {
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-border-color) 60%, transparent);
+}
+
+.hike-checkins-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hike-checkin-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-border-color) 45%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.hike-checkin-item:last-child {
+  border-bottom: none;
+}
+
+.hike-checkin-index {
+  color: var(--accent-color);
+  font-weight: 600;
+  min-width: 1.6rem;
+  flex-shrink: 0;
+}
+
+.hike-checkin-date {
+  color: var(--fg-deep);
+  flex-shrink: 0;
+}
+
+.hike-checkin-date.is-empty {
+  color: var(--fg-subtle);
+  opacity: 0.6;
+}
+
+.hike-checkin-metrics {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--fg-subtle);
+  white-space: nowrap;
+}
+
+.hike-checkin-metric + .hike-checkin-metric::before {
+  content: '·';
+  margin-right: 0.45rem;
+  opacity: 0.6;
+}
+
 /* Journal 日记 — 文章区域排版优化 */
 .journal {
   margin: 0;

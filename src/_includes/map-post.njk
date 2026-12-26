@@ -2,6 +2,11 @@
 layout: base.njk
 ---
 
+{% set hikeCheckins = checkins | normalizeHikeCheckins %}
+{% set hikeCount = count | resolveHikeCount(hikeCheckins) %}
+{% set hikeLatestDate = page.date | resolveHikeLatestDate(hikeCheckins) %}
+{% set displayDuration = duration or (hikeCheckins[0].duration if hikeCheckins.length > 0 else '') %}
+
 <div class="map-post-layout">
     <!-- 标题栏 -->
     <div class="map-post-header">
@@ -11,11 +16,11 @@ layout: base.njk
             <p class="map-post-route">{{ route | join(' → ') }}</p>
             {%- endif %}
             <p class="map-post-subtitle">
-                <time datetime="{{ page.date | isoDate }}">{{ page.date | formatDate }}</time>
-                · {% if count === 0 %}收藏线路{% elif count > 1 %}已走 {{ count }} 次{% else %}已走 1 次{% endif %}
+                <time datetime="{{ hikeLatestDate | isoDate }}">{{ hikeLatestDate | formatDate }}</time>
+                · {% if hikeCount === 0 %}收藏线路{% elif hikeCount > 1 %}已走 {{ hikeCount }} 次{% else %}已走 1 次{% endif %}
                 {%- if location %} · 📍{{ location }}{% endif -%}
                 {%- if distance %} · {{ distance }}km{% endif -%}
-                {%- if duration %} · {{ duration }}{% endif -%}
+                {%- if displayDuration %} · {{ displayDuration }}{% endif -%}
                 {%- if elevation %} · ↑{{ elevation }}m{% endif -%}
                 · {{ content | readingTime }}
             </p>
@@ -65,6 +70,29 @@ layout: base.njk
     <!-- 第三列：文章 -->
     <div class="map-post-journal">
         <article class="map-post prose" data-pagefind-body>
+            {% if hikeCheckins.length > 0 %}
+            <section class="hike-checkins" aria-label="打卡记录">
+                <h2 class="hike-checkins-title">打卡记录</h2>
+                <ol class="hike-checkins-list">
+                    {% for item in hikeCheckins %}
+                    <li class="hike-checkin-item">
+                        <span class="hike-checkin-index">#{{ loop.revindex }}</span>
+                        {% if item.date %}
+                        <time class="hike-checkin-date" datetime="{{ item.date }}">{{ item.date }}</time>
+                        {% else %}
+                        <span class="hike-checkin-date is-empty">—</span>
+                        {% endif %}
+                        {% if item.duration or item.steps %}
+                        <span class="hike-checkin-metrics">
+                            {%- if item.duration %}<span class="hike-checkin-metric">{{ item.duration }}</span>{% endif -%}
+                            {%- if item.steps %}<span class="hike-checkin-metric">{{ item.steps | formatNumber }} 步</span>{% endif -%}
+                        </span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ol>
+            </section>
+            {% endif %}
             <section class="journal">
                 {{ content | safe }}
             </section>
