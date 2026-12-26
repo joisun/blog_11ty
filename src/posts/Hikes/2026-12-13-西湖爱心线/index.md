@@ -6,6 +6,10 @@ count: 2
 location: 杭州西湖
 distance: 20.1
 elevation: 907
+checkins:
+  - duration: 7h55m57s
+    steps: 35277
+  - duration: 7h59m04s
 route:
   - 西湖群山
   - 爱心环线
