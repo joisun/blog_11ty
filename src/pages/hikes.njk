@@ -367,6 +367,15 @@ permalink: /hikes/
                 <button
                     type="button"
                     class="hikes-map-ctrl-btn"
+                    id="hikes-map-replay"
+                    aria-pressed="false"
+                    title="按时间顺序回放已走足迹"
+                >
+                    ▶ 回顾
+                </button>
+                <button
+                    type="button"
+                    class="hikes-map-ctrl-btn"
                     id="hikes-map-fit-done"
                     title="聚焦已走轨迹"
                 >
@@ -405,6 +414,58 @@ permalink: /hikes/
                 <div class="hikes-map-hover-meta"></div>
             </a>
         </div>
+
+        {% if stats.skyline and stats.skyline.segments.length > 0 %}
+        <div class="hikes-skyline" aria-label="累计海拔天际线">
+            <div class="hikes-skyline-head">
+                <span class="hikes-skyline-title">
+                    <span>累计海拔天际线</span>
+                    <span class="hikes-skyline-cmp">↑{{ stats.totalElevation }} m {{ stats.skyline.comparison }}</span>
+                </span>
+                <span
+                    class="hikes-skyline-readout"
+                    id="hikes-skyline-readout"
+                    data-default="{{ stats.completedRoutes }} 条山野轨迹连绵"
+                >{{ stats.completedRoutes }} 条山野轨迹连绵</span>
+            </div>
+            <svg
+                class="hikes-skyline-svg"
+                viewBox="0 0 1000 54"
+                preserveAspectRatio="none"
+            >
+                <defs>
+                    <linearGradient
+                        id="skyline-fill-grad"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                    >
+                        <stop
+                            offset="0%"
+                            stop-color="var(--success)"
+                            stop-opacity="0.28"
+                        />
+                        <stop
+                            offset="100%"
+                            stop-color="var(--success)"
+                            stop-opacity="0.02"
+                        />
+                    </linearGradient>
+                </defs>
+                {% for seg in stats.skyline.segments %}
+                <a
+                    href="{{ seg.url }}"
+                    class="skyline-seg"
+                    data-skyline-label="{{ seg.date }} · {{ seg.title }} · {{ seg.distance }} km · ↑{{ seg.elevation }} m{% if seg.count > 1 %} ×{{ seg.count }}{% endif %}"
+                >
+                    <path class="skyline-area" d="{{ seg.areaD }}"/>
+                    <path class="skyline-line" d="{{ seg.lineD }}"/>
+                </a>
+                {% endfor %}
+            </svg>
+        </div>
+        {% endif %}
     </section>
 
     <div
@@ -538,9 +599,22 @@ permalink: /hikes/
     const mapEl = document.getElementById('hikes-overview-map');
     const mapSummaryEl = document.getElementById('hikes-map-summary');
     const mapHoverCard = document.getElementById('hikes-map-hover-card');
+    const mapReplayBtn = document.getElementById('hikes-map-replay');
     const mapFitDoneBtn = document.getElementById('hikes-map-fit-done');
     const mapFitAllBtn = document.getElementById('hikes-map-fit-all');
     const mapSatBtn = document.getElementById('hikes-map-sat');
+    const skylineReadout = document.getElementById('hikes-skyline-readout');
+
+    if (skylineReadout) {
+      document.querySelectorAll('.skyline-seg').forEach((seg) => {
+        seg.addEventListener('mouseenter', () => {
+          skylineReadout.textContent = seg.dataset.skylineLabel || '';
+        });
+        seg.addEventListener('mouseleave', () => {
+          skylineReadout.textContent = skylineReadout.dataset.default || '';
+        });
+      });
+    }
 
     const state = {
       status: 'all',
@@ -672,6 +746,22 @@ permalink: /hikes/
         let activeOverlays = [];
         let activeMode = 'tracks';
         let highlightedTrack = null;
+        let replayCancel = null;
+
+        function stopReplay(restore = false) {
+          if (replayCancel) {
+            replayCancel();
+            replayCancel = null;
+          }
+          if (mapReplayBtn) {
+            mapReplayBtn.classList.remove('is-active');
+            mapReplayBtn.setAttribute('aria-pressed', 'false');
+            mapReplayBtn.textContent = '▶ 回顾';
+          }
+          if (restore) {
+            syncWithFilters(false);
+          }
+        }
 
         function getStyleForRoute(route, isHovered = false) {
           const dark = isDark();
@@ -860,6 +950,7 @@ permalink: /hikes/
         }
 
         function syncWithFilters(shouldFit = true) {
+          if (replayCancel) stopReplay(false);
           currentRoutes = overviewData.filter((r) => {
             const statusOk = matchesStatus(r.status, state.status);
             const regionOk = state.region === 'all' || r.region === state.region;
@@ -873,6 +964,9 @@ permalink: /hikes/
           }
           if (mapFitDoneBtn) {
             mapFitDoneBtn.hidden = doneCount === 0 || state.status === 'planned';
+          }
+          if (mapReplayBtn) {
+            mapReplayBtn.hidden = doneCount === 0 || state.status === 'planned';
           }
 
           if (shouldFit && currentRoutes.length > 0) {
@@ -908,8 +1002,115 @@ permalink: /hikes/
           if (activeMode === 'tracks') renderOverlays('tracks');
         });
 
+        if (mapReplayBtn) {
+          mapReplayBtn.addEventListener('click', () => {
+            if (replayCancel) {
+              stopReplay(true);
+              return;
+            }
+            const doneRoutes = currentRoutes
+              .filter(r => r.count > 0 && r.points?.length >= 2)
+              .sort((a, b) => a.date.localeCompare(b.date));
+            if (!doneRoutes.length) return;
+
+            let cancelled = false;
+            let rafId = 0;
+            let headMarker = null;
+            replayCancel = () => {
+              cancelled = true;
+              if (rafId) cancelAnimationFrame(rafId);
+              if (headMarker) { map.remove(headMarker); headMarker = null; }
+            };
+
+            mapReplayBtn.classList.add('is-active');
+            mapReplayBtn.setAttribute('aria-pressed', 'true');
+            mapReplayBtn.textContent = '■ 停止';
+
+            clearOverlays();
+            showHoverCard(null);
+            fitRoutes(doneRoutes, false);
+
+            let accDist = 0;
+            let accEle = 0;
+            const PER_ROUTE_MS = 850;
+
+            const animateRoute = (idx) => {
+              if (cancelled || idx >= doneRoutes.length) {
+                if (headMarker) { map.remove(headMarker); headMarker = null; }
+                replayCancel = null;
+                mapReplayBtn.classList.remove('is-active');
+                mapReplayBtn.setAttribute('aria-pressed', 'false');
+                mapReplayBtn.textContent = '▶ 回顾';
+                if (!cancelled && mapSummaryEl) {
+                  mapSummaryEl.textContent = `回顾完成 · ${doneRoutes.length} 条 · ${accDist.toFixed(1)} km · ↑${Math.round(accEle)} m`;
+                }
+                return;
+              }
+
+              const route = doneRoutes[idx];
+              const pts = route.points;
+              const style = getStyleForRoute(route, false);
+              const pl = new AMap.Polyline({
+                path: [pts[0]],
+                lineJoin: 'round',
+                lineCap: 'round',
+                cursor: 'pointer',
+                ...style,
+                strokeWeight: 3.6,
+              });
+              pl.on('click', () => window.location.assign(route.url));
+              map.add(pl);
+              activeOverlays.push(pl);
+
+              const startTime = performance.now();
+              const routeDist = (route.distance || 0) * route.count;
+              const routeEle = (route.elevation || 0) * route.count;
+              showHoverCard(route);
+
+              const tick = (now) => {
+                if (cancelled) return;
+                const ratio = Math.min(1, (now - startTime) / PER_ROUTE_MS);
+                const endIdx = Math.max(1, Math.floor(ratio * (pts.length - 1)));
+                pl.setPath(pts.slice(0, endIdx + 1));
+
+                const headPos = pts[endIdx];
+                if (!headMarker) {
+                  headMarker = new AMap.Marker({
+                    position: headPos,
+                    content: '<div class="hikes-replay-dot"></div>',
+                    anchor: 'center',
+                    zIndex: 200,
+                  });
+                  map.add(headMarker);
+                } else {
+                  headMarker.setPosition(headPos);
+                }
+
+                if (mapSummaryEl) {
+                  const curDist = accDist + routeDist * ratio;
+                  const curEle = accEle + routeEle * ratio;
+                  mapSummaryEl.textContent = `${route.date} · ${curDist.toFixed(1)} km · ↑${Math.round(curEle)} m`;
+                }
+
+                if (ratio < 1) {
+                  rafId = requestAnimationFrame(tick);
+                } else {
+                  accDist += routeDist;
+                  accEle += routeEle;
+                  setTimeout(() => animateRoute(idx + 1), 160);
+                }
+              };
+
+              rafId = requestAnimationFrame(tick);
+            };
+
+            setTimeout(() => animateRoute(0), 220);
+          });
+        }
+
         if (mapFitDoneBtn) {
           mapFitDoneBtn.addEventListener('click', () => {
+            if (replayCancel) stopReplay(false);
             fitRoutes(currentRoutes, true);
             renderOverlays('tracks');
           });

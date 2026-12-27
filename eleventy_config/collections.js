@@ -4,6 +4,7 @@ import { kml } from '@tmcw/togeojson'
 import { DOMParser } from '@xmldom/xmldom'
 import dayjs from 'dayjs'
 import {
+  extractElevationProfile,
   extractTrackOverview,
   normalizeHikeCheckins,
   resolveHikeCount,
@@ -153,6 +154,7 @@ export default function (eleventyConfig) {
     const result = {
       svg: generateTrackSvg(coords),
       overview: extractTrackOverview(coords),
+      eleProfile: extractElevationProfile(coords),
     }
     kmlCache.set(kmlPath, result)
     return result
@@ -179,6 +181,7 @@ export default function (eleventyConfig) {
             const parsed = getKmlParsed(kmlPath)
             item.data.trackSvg = parsed.svg
             item.data.trackOverview = parsed.overview
+            item.data.eleProfile = parsed.eleProfile
           }
         }
         return item
@@ -274,6 +277,49 @@ export default function (eleventyConfig) {
 
     const completedRegions = regions.filter(r => r.completed > 0).length
 
+    // 累计海拔天际线：按打卡时间先后将已走路线海拔剖面首尾相连
+    const completedChrono = hikes
+      .filter(item => item.data.hikeCount > 0)
+      .sort((a, b) => a.data.hikeLatestDate - b.data.hikeLatestDate)
+
+    const allProfileVals = completedChrono.flatMap(item => item.data.eleProfile || [])
+    const maxPeak = allProfileVals.length > 0 ? Math.max(...allProfileVals, 1) : 1
+    const minPeak = allProfileVals.length > 0 ? Math.min(...allProfileVals, 0) : 0
+    const eleSpan = Math.max(1, maxPeak - minPeak)
+    const segCount = completedChrono.length
+    const skylineSegments = []
+
+    if (segCount > 0 && allProfileVals.length >= 2) {
+      const segW = 1000 / segCount
+      completedChrono.forEach((item, idx) => {
+        const profile = item.data.eleProfile?.length >= 2 ? item.data.eleProfile : [minPeak, maxPeak * 0.4, minPeak]
+        const x0 = idx * segW
+        const coordsPts = profile.map((ele, pi) => {
+          const x = x0 + (pi / (profile.length - 1)) * segW
+          const y = 48 - ((ele - minPeak) / eleSpan) * 40
+          return `${x.toFixed(1)},${y.toFixed(1)}`
+        })
+        const lineD = `M${coordsPts.join(' L')}`
+        const areaD = `${lineD} L${(x0 + segW).toFixed(1)},52 L${x0.toFixed(1)},52 Z`
+        skylineSegments.push({
+          title: item.data.title,
+          url: item.url,
+          date: dayjs(item.data.hikeLatestDate).format('YYYY-MM-DD'),
+          distance: Number(item.data.distance) || 0,
+          elevation: Number(item.data.elevation) || 0,
+          count: item.data.hikeCount,
+          lineD,
+          areaD,
+        })
+      })
+    }
+
+    const everestRatio = (totalElevation / 8848.86).toFixed(2)
+    const taishanRatio = (totalElevation / 1545).toFixed(1)
+    const elevationComparison = totalElevation >= 8849
+      ? `≈ ${everestRatio} 座珠穆朗玛峰`
+      : `≈ ${taishanRatio} 座泰山 · ${everestRatio} 座珠峰`
+
     return {
       totalRoutes: hikes.length,
       completedRoutes,
@@ -285,6 +331,11 @@ export default function (eleventyConfig) {
       locations: [...locationsSet].sort((a, b) => a.localeCompare(b, 'zh-CN')),
       regions,
       completedRegions,
+      skyline: {
+        segments: skylineSegments,
+        comparison: elevationComparison,
+        maxPeak: Math.round(maxPeak),
+      },
     }
   })
 

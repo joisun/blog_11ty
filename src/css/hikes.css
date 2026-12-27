@@ -485,6 +485,94 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hikes-replay-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--success);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+/* === Cumulative Elevation Skyline === */
+.hikes-skyline {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.75rem 0.45rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-border-color);
+  background: var(--c-surface-elevated);
+}
+
+.hikes-skyline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hikes-skyline-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--fg-deep);
+  font-family: var(--font-sans);
+  font-weight: 550;
+}
+
+.hikes-skyline-cmp {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+.hikes-skyline-readout {
+  color: var(--success);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.hikes-skyline-svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+
+.skyline-seg {
+  cursor: pointer;
+}
+
+.skyline-area {
+  fill: url(#skyline-fill-grad);
+  transition: opacity 0.16s ease;
+}
+
+.skyline-line {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  opacity: 0.78;
+  transition: opacity 0.16s ease, stroke-width 0.16s ease;
+}
+
+.skyline-seg:hover .skyline-line {
+  opacity: 1;
+  stroke-width: 2.5;
+}
+
+.skyline-seg:hover .skyline-area {
+  opacity: 1;
+}
+
 .hikes-locations {
   display: flex;
   flex-wrap: wrap;

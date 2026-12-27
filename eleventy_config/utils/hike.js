@@ -269,3 +269,25 @@ export function extractTrackOverview(coords, maxPoints = 90) {
     points,
   }
 }
+
+export function extractElevationProfile(coords, maxPoints = 24) {
+  if (!Array.isArray(coords) || coords.length < 2)
+    return []
+
+  const valid = coords.filter(c => typeof c[2] === 'number' && Number.isFinite(c[2]))
+  if (valid.length < 2)
+    return []
+
+  const sampled = []
+  if (valid.length <= maxPoints) {
+    sampled.push(...valid)
+  }
+  else {
+    const step = (valid.length - 1) / (maxPoints - 1)
+    for (let i = 0; i < maxPoints; i++) {
+      sampled.push(valid[Math.round(i * step)])
+    }
+  }
+
+  return sampled.map(c => Math.round(c[2]))
+}
