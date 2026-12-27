@@ -2,10 +2,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { kml } from '@tmcw/togeojson'
 import { DOMParser } from '@xmldom/xmldom'
+import dayjs from 'dayjs'
 import {
+  extractTrackOverview,
   normalizeHikeCheckins,
   resolveHikeCount,
   resolveHikeLatestDate,
+  resolveHikeRegion,
 } from './utils/hike.js'
 
 function elevationToColor(t) {
@@ -26,20 +29,22 @@ function elevationToColor(t) {
   return `rgb(${r},${g},${b})`
 }
 
-function generateTrackSvg(kmlPath) {
+function parseKmlCoords(kmlPath) {
   const xml = fs.readFileSync(kmlPath, 'utf-8')
   const doc = new DOMParser().parseFromString(xml, 'text/xml')
   const geojson = kml(doc)
 
-  const coords = geojson.features
-    .filter(f => f.geometry.type === 'LineString' || f.geometry.type === 'MultiLineString')
+  return geojson.features
+    .filter(f => f.geometry?.type === 'LineString' || f.geometry?.type === 'MultiLineString')
     .flatMap((f) => {
       if (f.geometry.type === 'MultiLineString')
         return f.geometry.coordinates.flat()
       return f.geometry.coordinates
     })
+}
 
-  if (coords.length < 2)
+function generateTrackSvg(coords) {
+  if (!coords || coords.length < 2)
     return null
 
   const lngs = coords.map(c => c[0])
@@ -122,9 +127,10 @@ function generateTrackSvg(kmlPath) {
 }
 
 export default function (eleventyConfig) {
-  // 统一的文章集合（按发布日期倒序）
+  // 统一的文章集合（排除徒步轨迹页，按发布日期倒序）
   eleventyConfig.addCollection('posts', collection =>
     collection.getFilteredByGlob('src/posts/**/*.md')
+      .filter(item => item.data.layout !== 'map-post.njk')
       .sort((a, b) => b.date - a.date))
 
   // 收集所有标签
@@ -139,14 +145,30 @@ export default function (eleventyConfig) {
   })
 
   // 徒步记录列表（优先使用 checkins 条数；否则未填 count 默认按 1 次已走过处理，count: 0 表示收藏/计划线路）
+  const kmlCache = new Map()
+  const getKmlParsed = (kmlPath) => {
+    if (kmlCache.has(kmlPath))
+      return kmlCache.get(kmlPath)
+    const coords = parseKmlCoords(kmlPath)
+    const result = {
+      svg: generateTrackSvg(coords),
+      overview: extractTrackOverview(coords),
+    }
+    kmlCache.set(kmlPath, result)
+    return result
+  }
+
   const getHikeItems = collection =>
     collection.getAll()
       .filter(item => item.data.layout === 'map-post.njk')
       .map((item) => {
         const checkins = normalizeHikeCheckins(item.data.checkins)
+        const { region, area } = resolveHikeRegion(item.data.location, item.data.province)
         item.data.hikeCheckins = checkins
         item.data.hikeCount = resolveHikeCount(item.data.count, checkins)
         item.data.hikeLatestDate = resolveHikeLatestDate(item.date, checkins)
+        item.data.hikeRegion = region
+        item.data.hikeArea = area
         const dir = path.dirname(item.inputPath)
         const md = fs.readFileSync(item.inputPath, 'utf-8')
         const match = md.match(/```map\s*\n(.+?\.kml)\s*\n```/)
@@ -154,7 +176,9 @@ export default function (eleventyConfig) {
         if (kmlFile) {
           const kmlPath = path.join(dir, kmlFile)
           if (fs.existsSync(kmlPath)) {
-            item.data.trackSvg = generateTrackSvg(kmlPath)
+            const parsed = getKmlParsed(kmlPath)
+            item.data.trackSvg = parsed.svg
+            item.data.trackOverview = parsed.overview
           }
         }
         return item
@@ -166,10 +190,38 @@ export default function (eleventyConfig) {
 
   eleventyConfig.addCollection('hikeList', getHikeItems)
 
-  // 徒步汇总统计与地区列表
+  // 徒步足迹总图轻量化数据（输出至 /hikes/overview.json）
+  eleventyConfig.addCollection('hikeOverviewData', (collection) => {
+    return getHikeItems(collection)
+      .filter(item => item.data.trackOverview)
+      .map((item) => {
+        const count = item.data.hikeCount
+        const status = count === 0 ? 'planned' : (count >= 2 ? 'multi' : 'done')
+        const latestDuration = item.data.duration || item.data.hikeCheckins?.[0]?.duration || ''
+        return {
+          title: item.data.title,
+          url: item.url,
+          status,
+          count,
+          date: dayjs(item.data.hikeLatestDate).format('YYYY-MM-DD'),
+          location: item.data.location || '',
+          region: item.data.hikeRegion,
+          area: item.data.hikeArea,
+          distance: Number(item.data.distance) || 0,
+          elevation: Number(item.data.elevation) || 0,
+          duration: latestDuration,
+          center: item.data.trackOverview.center,
+          bounds: item.data.trackOverview.bounds,
+          points: item.data.trackOverview.points,
+        }
+      })
+  })
+
+  // 徒步汇总统计与两级地区列表
   eleventyConfig.addCollection('hikeStats', (collection) => {
     const hikes = getHikeItems(collection)
     const locationsSet = new Set()
+    const regionMap = new Map()
     let completedRoutes = 0
     let plannedRoutes = 0
     let multiRoutes = 0
@@ -179,14 +231,29 @@ export default function (eleventyConfig) {
 
     for (const item of hikes) {
       const count = item.data.hikeCount
+      const region = item.data.hikeRegion || '其他'
       if (item.data.location)
         locationsSet.add(item.data.location)
+
+      if (!regionMap.has(region)) {
+        regionMap.set(region, {
+          name: region,
+          total: 0,
+          completed: 0,
+          locations: new Set(),
+        })
+      }
+      const regionEntry = regionMap.get(region)
+      regionEntry.total += 1
+      if (item.data.location)
+        regionEntry.locations.add(item.data.location)
 
       if (count === 0) {
         plannedRoutes += 1
         continue
       }
 
+      regionEntry.completed += 1
       completedRoutes += 1
       if (count >= 2)
         multiRoutes += 1
@@ -195,6 +262,17 @@ export default function (eleventyConfig) {
       totalDistance += (Number(item.data.distance) || 0) * count
       totalElevation += (Number(item.data.elevation) || 0) * count
     }
+
+    const regions = [...regionMap.values()]
+      .map(entry => ({
+        name: entry.name,
+        total: entry.total,
+        completed: entry.completed,
+        locations: [...entry.locations].sort((a, b) => a.localeCompare(b, 'zh-CN')),
+      }))
+      .sort((a, b) => b.completed - a.completed || b.total - a.total || a.name.localeCompare(b.name, 'zh-CN'))
+
+    const completedRegions = regions.filter(r => r.completed > 0).length
 
     return {
       totalRoutes: hikes.length,
@@ -205,6 +283,90 @@ export default function (eleventyConfig) {
       totalDistance: Number(totalDistance.toFixed(1)),
       totalElevation: Math.round(totalElevation),
       locations: [...locationsSet].sort((a, b) => a.localeCompare(b, 'zh-CN')),
+      regions,
+      completedRegions,
+    }
+  })
+
+  // 首页近况脉冲：最近完成徒步 + 近 12 个月写作/徒步活跃度
+  eleventyConfig.addCollection('homePulse', (collection) => {
+    const hikes = getHikeItems(collection)
+    const completedHikes = hikes.filter(item => item.data.hikeCount > 0)
+    const latest = completedHikes[0] || null
+
+    const nonHikePosts = collection
+      .getFilteredByGlob('src/posts/**/*.md')
+      .filter(item => item.data.layout !== 'map-post.njk')
+
+    const monthCounts = new Map()
+    const anchor = dayjs()
+    const months = []
+    for (let i = 11; i >= 0; i--) {
+      const m = anchor.subtract(i, 'month')
+      const key = m.format('YYYY-MM')
+      const bucket = {
+        key,
+        shortLabel: m.format('M月'),
+        posts: 0,
+        hikes: 0,
+      }
+      monthCounts.set(key, bucket)
+      months.push(bucket)
+    }
+
+    for (const post of nonHikePosts) {
+      const key = dayjs(post.date).format('YYYY-MM')
+      const bucket = monthCounts.get(key)
+      if (bucket)
+        bucket.posts += 1
+    }
+
+    for (const hike of completedHikes) {
+      const checkins = hike.data.hikeCheckins || []
+      if (checkins.length > 0) {
+        for (const c of checkins) {
+          const key = dayjs(c.date || hike.data.hikeLatestDate).format('YYYY-MM')
+          const bucket = monthCounts.get(key)
+          if (bucket)
+            bucket.hikes += 1
+        }
+      }
+      else {
+        const key = dayjs(hike.data.hikeLatestDate).format('YYYY-MM')
+        const bucket = monthCounts.get(key)
+        if (bucket)
+          bucket.hikes += hike.data.hikeCount
+      }
+    }
+
+    let postCount12m = 0
+    let hikeCount12m = 0
+    const enrichedMonths = months.map((m) => {
+      const total = m.posts + m.hikes
+      postCount12m += m.posts
+      hikeCount12m += m.hikes
+      const level = total === 0 ? 0 : (total === 1 ? 1 : (total <= 3 ? 2 : 3))
+      return { ...m, total, level }
+    })
+
+    return {
+      latestHike: latest
+        ? {
+            title: latest.data.title,
+            url: latest.url,
+            date: dayjs(latest.data.hikeLatestDate).format('YYYY-MM-DD'),
+            location: latest.data.location || '',
+            distance: latest.data.distance,
+            elevation: latest.data.elevation,
+            duration: latest.data.duration || latest.data.hikeCheckins?.[0]?.duration || '',
+            count: latest.data.hikeCount,
+            trackSvg: latest.data.trackSvg || '',
+          }
+        : null,
+      months: enrichedMonths,
+      postCount12m,
+      hikeCount12m,
+      completedRoutes: completedHikes.length,
     }
   })
 }

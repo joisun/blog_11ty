@@ -42,6 +42,8 @@ export default function (eleventyConfig) {
     return Number.isFinite(num) ? num.toLocaleString('en-US') : value
   })
 
+  eleventyConfig.addFilter('json', value => JSON.stringify(value))
+
   // console.log filter
   eleventyConfig.addFilter('log', (value) => {
     console.warn('\n\n\n↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓COBSOLE_LOG_FILTER↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓\n', value, '\n↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑COBSOLE_LOG_FILTER↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑\n\n\n')

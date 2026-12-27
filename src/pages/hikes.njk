@@ -24,6 +24,12 @@ permalink: /hikes/
                 <span class="hikes-stat-label">打卡</span>
                 <strong class="hikes-stat-value">{{ stats.totalCheckins }} 次</strong>
             </span>
+            {% if stats.regions.length > 1 %}
+            <span class="hikes-stat-sep" aria-hidden="true">·</span>
+            <span class="hikes-stat">
+                <strong class="hikes-stat-value">{{ stats.completedRegions }} 省</strong>
+            </span>
+            {% endif %}
             {% if stats.totalDistance > 0 %}
             <span class="hikes-stat-sep" aria-hidden="true">·</span>
             <span class="hikes-stat">
@@ -131,6 +137,43 @@ permalink: /hikes/
                         <span class="hikes-sort-dir" aria-hidden="true"></span>
                     </button>
                 </div>
+
+                <button
+                    type="button"
+                    class="hikes-map-toggle is-active"
+                    id="hikes-map-toggle"
+                    aria-expanded="true"
+                    aria-controls="hikes-map-panel"
+                    title="显示/隐藏足迹地图"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+                        <line
+                            x1="9"
+                            y1="3"
+                            x2="9"
+                            y2="18"
+                        />
+                        <line
+                            x1="15"
+                            y1="6"
+                            x2="15"
+                            y2="21"
+                        />
+                    </svg>
+                    <span>地图</span>
+                </button>
 
                 <div
                     class="hikes-view-toggle"
@@ -246,9 +289,35 @@ permalink: /hikes/
             </div>
         </div>
 
+        {% if stats.regions.length > 1 %}
+        <div
+            class="hikes-locations hikes-regions"
+            role="group"
+            aria-label="按省份筛选"
+        >
+            <button
+                type="button"
+                class="hikes-location-chip is-active"
+                data-filter-region="all"
+            >
+                全部区域
+            </button>
+            {% for reg in stats.regions %}
+            <button
+                type="button"
+                class="hikes-location-chip"
+                data-filter-region="{{ reg.name }}"
+            >
+                {{ reg.name }} <span class="hikes-chip-count">{{ reg.completed }}/{{ reg.total }}</span>
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         {% if stats.locations.length > 1 %}
         <div
             class="hikes-locations"
+            id="hikes-area-chips"
             role="group"
             aria-label="按地区筛选"
         >
@@ -259,18 +328,84 @@ permalink: /hikes/
             >
                 全部地区
             </button>
-            {% for loc in stats.locations %}
+            {% for reg in stats.regions %}
+            {% for loc in reg.locations %}
             <button
                 type="button"
                 class="hikes-location-chip"
                 data-filter-location="{{ loc }}"
+                data-location-region="{{ reg.name }}"
             >
                 {{ loc }}
             </button>
             {% endfor %}
+            {% endfor %}
         </div>
         {% endif %}
     </div>
+
+    <section
+        class="hikes-map-panel"
+        id="hikes-map-panel"
+        aria-label="徒步足迹地图"
+    >
+        <div class="hikes-map-stage">
+            <div id="hikes-overview-map" class="hikes-overview-map"></div>
+
+            <div class="hikes-map-hud-top">
+                <span class="hikes-map-legend-item is-done">
+                    <span class="hikes-map-swatch"></span>已走
+                </span>
+                <span class="hikes-map-legend-item is-planned">
+                    <span class="hikes-map-swatch"></span>收藏
+                </span>
+                <span class="hikes-map-legend-sep" aria-hidden="true">·</span>
+                <span class="hikes-map-summary" id="hikes-map-summary">加载轨迹中…</span>
+            </div>
+
+            <div class="hikes-map-controls">
+                <button
+                    type="button"
+                    class="hikes-map-ctrl-btn"
+                    id="hikes-map-fit-done"
+                    title="聚焦已走轨迹"
+                >
+                    已走视野
+                </button>
+                <button
+                    type="button"
+                    class="hikes-map-ctrl-btn"
+                    id="hikes-map-fit-all"
+                    title="缩放至当前全部轨迹"
+                >
+                    全局
+                </button>
+                <button
+                    type="button"
+                    class="hikes-map-ctrl-btn"
+                    id="hikes-map-sat"
+                    aria-pressed="false"
+                    title="切换卫星底图"
+                >
+                    卫星
+                </button>
+            </div>
+
+            <a
+                class="hikes-map-hover-card"
+                id="hikes-map-hover-card"
+                href="#"
+                hidden
+            >
+                <div class="hikes-map-hover-head">
+                    <span class="hikes-map-hover-dot" aria-hidden="true"></span>
+                    <strong class="hikes-map-hover-title"></strong>
+                    <span class="hikes-map-hover-badge"></span>
+                </div>
+                <div class="hikes-map-hover-meta"></div>
+            </a>
+        </div>
+    </section>
 
     <div
         class="hikes-grid"
@@ -285,6 +420,7 @@ permalink: /hikes/
             class="hike-card"
             data-status="{{ status }}"
             data-count="{{ count }}"
+            data-region="{{ hike.data.hikeRegion or '' }}"
             data-location="{{ hike.data.location or '' }}"
             data-date="{{ hike.data.hikeLatestDate | isoDate }}"
             data-distance="{{ hike.data.distance or 0 }}"
@@ -382,6 +518,7 @@ permalink: /hikes/
     </div>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1" defer></script>
 <script>
   (() => {
     const listEl = document.getElementById('hikes-list');
@@ -389,18 +526,30 @@ permalink: /hikes/
 
     const cards = [...listEl.querySelectorAll('.hike-card')];
     const statusTabs = [...document.querySelectorAll('[data-filter-status]')];
+    const regionChips = [...document.querySelectorAll('[data-filter-region]')];
     const locationChips = [...document.querySelectorAll('[data-filter-location]')];
     const sortBtns = [...document.querySelectorAll('[data-sort-key]')];
     const viewBtns = [...document.querySelectorAll('[data-view-mode]')];
     const emptyEl = document.getElementById('hikes-empty');
     const resetBtn = document.getElementById('hikes-reset');
 
+    const mapToggleBtn = document.getElementById('hikes-map-toggle');
+    const mapPanel = document.getElementById('hikes-map-panel');
+    const mapEl = document.getElementById('hikes-overview-map');
+    const mapSummaryEl = document.getElementById('hikes-map-summary');
+    const mapHoverCard = document.getElementById('hikes-map-hover-card');
+    const mapFitDoneBtn = document.getElementById('hikes-map-fit-done');
+    const mapFitAllBtn = document.getElementById('hikes-map-fit-all');
+    const mapSatBtn = document.getElementById('hikes-map-sat');
+
     const state = {
       status: 'all',
+      region: 'all',
       location: 'all',
       sort: 'date',
       sortDir: 'desc',
       view: localStorage.getItem('hikes-view-mode') === 'list' ? 'list' : 'grid',
+      mapOpen: localStorage.getItem('hikes-map-open') !== 'false',
     };
 
     function matchesStatus(cardStatus, filterStatus) {
@@ -435,6 +584,19 @@ permalink: /hikes/
       });
     }
 
+    function syncRegionAndLocationChips() {
+      regionChips.forEach((chip) => {
+        chip.classList.toggle('is-active', chip.dataset.filterRegion === state.region);
+      });
+      locationChips.forEach((chip) => {
+        const loc = chip.dataset.filterLocation;
+        const chipRegion = chip.dataset.locationRegion;
+        const shouldShow = loc === 'all' || state.region === 'all' || chipRegion === state.region;
+        chip.hidden = !shouldShow;
+        chip.classList.toggle('is-active', loc === state.location);
+      });
+    }
+
     function updateTitleMarquees() {
       cards.forEach((card) => {
         if (card.hidden) return;
@@ -464,14 +626,348 @@ permalink: /hikes/
       requestAnimationFrame(updateTitleMarquees);
     }
 
-    function render() {
+    // === Multi-scale Footprint Overview Map ===
+    const CLUSTER_ZOOM_THRESHOLD = 7.8;
+    let mapController = null;
+    let mapInitPromise = null;
+
+    function createMapController() {
+      if (mapController) return Promise.resolve(mapController);
+      if (mapInitPromise) return mapInitPromise;
+
+      mapInitPromise = (async () => {
+        if (!mapEl) return null;
+
+        // Wait briefly for deferred AMapLoader if needed
+        let waited = 0;
+        while (typeof AMapLoader === 'undefined' && waited < 4000) {
+          await new Promise(r => setTimeout(r, 80));
+          waited += 80;
+        }
+        if (typeof AMapLoader === 'undefined') {
+          if (mapSummaryEl) mapSummaryEl.textContent = '地图服务暂不可用';
+          return null;
+        }
+
+        window._AMapSecurityConfig = { securityJsCode: 'e5b66c88a6526587085d0287f30bf582' };
+
+        const [AMap, overviewData] = await Promise.all([
+          AMapLoader.load({ key: 'a38ba5f44919a5b77bcb200f4343eacd', version: '2.0' }),
+          fetch('{{ "/hikes/overview.json" | url }}').then(res => res.json()),
+        ]);
+
+        const isDark = () => document.documentElement.classList.contains('dark');
+        const map = new AMap.Map(mapEl, {
+          viewMode: '2D',
+          zoom: 11,
+          center: [120.12, 30.23],
+          features: ['bg', 'road', 'building'],
+          mapStyle: isDark() ? 'amap://styles/darkblue' : 'amap://styles/whitesmoke',
+          scrollWheel: true,
+        });
+
+        const satLayer = new AMap.TileLayer.Satellite();
+        let isSat = false;
+        let currentRoutes = [];
+        let activeOverlays = [];
+        let activeMode = 'tracks';
+        let highlightedTrack = null;
+
+        function getStyleForRoute(route, isHovered = false) {
+          const dark = isDark();
+          if (route.status === 'multi') {
+            return {
+              strokeColor: isHovered ? '#34d399' : (dark ? '#34d399' : '#059669'),
+              strokeWeight: isHovered ? 5 : 3.4,
+              strokeOpacity: isHovered ? 1 : 0.95,
+              strokeStyle: 'solid',
+              zIndex: isHovered ? 120 : 65,
+            };
+          }
+          if (route.status === 'done') {
+            return {
+              strokeColor: isHovered ? '#22c55e' : (dark ? '#4ade80' : '#16a34a'),
+              strokeWeight: isHovered ? 5 : 2.9,
+              strokeOpacity: isHovered ? 1 : 0.9,
+              strokeStyle: 'solid',
+              zIndex: isHovered ? 115 : 55,
+            };
+          }
+          return {
+            strokeColor: isHovered ? (dark ? '#60a5fa' : '#2563eb') : (dark ? '#71717a' : '#64748b'),
+            strokeWeight: isHovered ? 4 : 1.8,
+            strokeOpacity: isHovered ? 0.92 : (dark ? 0.34 : 0.36),
+            strokeStyle: isHovered ? 'solid' : 'dashed',
+            strokeDasharray: isHovered ? undefined : [5, 4],
+            zIndex: isHovered ? 110 : 20,
+          };
+        }
+
+        function showHoverCard(route) {
+          if (!mapHoverCard) return;
+          if (!route) {
+            mapHoverCard.hidden = true;
+            return;
+          }
+          mapHoverCard.href = route.url;
+          mapHoverCard.dataset.status = route.status;
+          mapHoverCard.querySelector('.hikes-map-hover-title').textContent = route.title;
+          mapHoverCard.querySelector('.hikes-map-hover-badge').textContent = route.count === 0 ? '收藏' : `已走 ${route.count} 次`;
+          const parts = [route.location, route.distance ? `${route.distance} km` : '', route.elevation ? `↑${route.elevation} m` : '', route.duration].filter(Boolean);
+          mapHoverCard.querySelector('.hikes-map-hover-meta').textContent = parts.join(' · ');
+          mapHoverCard.hidden = false;
+        }
+
+        function clearOverlays() {
+          if (activeOverlays.length > 0) {
+            map.remove(activeOverlays);
+            activeOverlays = [];
+          }
+          highlightedTrack = null;
+        }
+
+        function getGeoSpan(routes) {
+          let minLng = Infinity;
+          let maxLng = -Infinity;
+          let minLat = Infinity;
+          let maxLat = -Infinity;
+          routes.forEach((r) => {
+            if (!r.bounds) return;
+            if (r.bounds[0] < minLng) minLng = r.bounds[0];
+            if (r.bounds[1] < minLat) minLat = r.bounds[1];
+            if (r.bounds[2] > maxLng) maxLng = r.bounds[2];
+            if (r.bounds[3] > maxLat) maxLat = r.bounds[3];
+          });
+          if (!Number.isFinite(minLng)) return { lngSpan: 0, latSpan: 0 };
+          return { lngSpan: maxLng - minLng, latSpan: maxLat - minLat };
+        }
+
+        function buildClusters(routes) {
+          const mapByRegion = new Map();
+          routes.forEach((r) => {
+            const key = r.region || r.location || '其他';
+            if (!mapByRegion.has(key)) {
+              mapByRegion.set(key, { name: key, routes: [], done: 0, lngSum: 0, latSum: 0 });
+            }
+            const g = mapByRegion.get(key);
+            g.routes.push(r);
+            if (r.count > 0) g.done += 1;
+            g.lngSum += r.center[0];
+            g.latSum += r.center[1];
+          });
+
+          return [...mapByRegion.values()].map(g => ({
+            ...g,
+            center: [g.lngSum / g.routes.length, g.latSum / g.routes.length],
+          }));
+        }
+
+        function fitRoutes(routes, preferDone = false) {
+          if (!routes.length) return;
+          const targetRoutes = preferDone
+            ? routes.filter(r => r.count > 0)
+            : routes;
+          const list = targetRoutes.length > 0 ? targetRoutes : routes;
+
+          let minLng = Infinity;
+          let maxLng = -Infinity;
+          let minLat = Infinity;
+          let maxLat = -Infinity;
+          list.forEach((r) => {
+            if (!r.bounds) return;
+            minLng = Math.min(minLng, r.bounds[0]);
+            minLat = Math.min(minLat, r.bounds[1]);
+            maxLng = Math.max(maxLng, r.bounds[2]);
+            maxLat = Math.max(maxLat, r.bounds[3]);
+          });
+          if (!Number.isFinite(minLng)) return;
+
+          const bounds = new AMap.Bounds([minLng, minLat], [maxLng, maxLat]);
+          map.setBounds(bounds, false, [46, 46, 56, 46]);
+        }
+
+        function renderOverlays(forceMode) {
+          clearOverlays();
+          showHoverCard(null);
+
+          const zoom = map.getZoom();
+          const { lngSpan, latSpan } = getGeoSpan(currentRoutes);
+          const isMacro = forceMode
+            ? forceMode === 'clusters'
+            : (zoom <= CLUSTER_ZOOM_THRESHOLD && (lngSpan > 0.25 || latSpan > 0.25));
+
+          activeMode = isMacro ? 'clusters' : 'tracks';
+
+          if (isMacro) {
+            const clusters = buildClusters(currentRoutes);
+            clusters.forEach((cluster) => {
+              const hasDone = cluster.done > 0;
+              const el = document.createElement('button');
+              el.type = 'button';
+              el.className = `hikes-cluster-pin${hasDone ? ' has-done' : ''}`;
+              el.innerHTML = `<span class="hikes-cluster-dot"></span><span class="hikes-cluster-name">${cluster.name}</span><span class="hikes-cluster-count">${cluster.done}/${cluster.routes.length}</span>`;
+              el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                fitRoutes(cluster.routes, false);
+              });
+
+              const marker = new AMap.Marker({
+                position: cluster.center,
+                content: el,
+                anchor: 'center',
+                zIndex: hasDone ? 80 : 40,
+              });
+              map.add(marker);
+              activeOverlays.push(marker);
+            });
+            return;
+          }
+
+          // Render planned first, then done/multi on top
+          const ordered = [...currentRoutes].sort((a, b) => a.count - b.count);
+          ordered.forEach((route) => {
+            const pl = new AMap.Polyline({
+              path: route.points,
+              lineJoin: 'round',
+              lineCap: 'round',
+              cursor: 'pointer',
+              ...getStyleForRoute(route, false),
+            });
+
+            pl.on('mouseover', () => {
+              if (highlightedTrack && highlightedTrack.pl !== pl) {
+                highlightedTrack.pl.setOptions(getStyleForRoute(highlightedTrack.route, false));
+              }
+              pl.setOptions(getStyleForRoute(route, true));
+              highlightedTrack = { pl, route };
+              showHoverCard(route);
+            });
+
+            pl.on('mouseout', () => {
+              pl.setOptions(getStyleForRoute(route, false));
+              if (highlightedTrack && highlightedTrack.pl === pl) {
+                highlightedTrack = null;
+              }
+            });
+
+            pl.on('click', () => {
+              window.location.assign(route.url);
+            });
+
+            map.add(pl);
+            activeOverlays.push(pl);
+          });
+        }
+
+        function syncWithFilters(shouldFit = true) {
+          currentRoutes = overviewData.filter((r) => {
+            const statusOk = matchesStatus(r.status, state.status);
+            const regionOk = state.region === 'all' || r.region === state.region;
+            const locOk = state.location === 'all' || r.location === state.location;
+            return statusOk && regionOk && locOk;
+          });
+
+          const doneCount = currentRoutes.filter(r => r.count > 0).length;
+          if (mapSummaryEl) {
+            mapSummaryEl.textContent = `${doneCount} 已走 · ${currentRoutes.length} 条轨迹`;
+          }
+          if (mapFitDoneBtn) {
+            mapFitDoneBtn.hidden = doneCount === 0 || state.status === 'planned';
+          }
+
+          if (shouldFit && currentRoutes.length > 0) {
+            const { lngSpan, latSpan } = getGeoSpan(currentRoutes);
+            const isCrossProvince = lngSpan > 3 || latSpan > 2.5;
+            if (isCrossProvince) {
+              fitRoutes(currentRoutes, false);
+              renderOverlays('clusters');
+            } else {
+              // Single-region default: focus lit-up routes when viewing All so shapes are legible immediately
+              const preferDone = state.status === 'all' && state.location === 'all' && doneCount > 0;
+              fitRoutes(currentRoutes, preferDone);
+              renderOverlays('tracks');
+            }
+          } else {
+            renderOverlays();
+          }
+        }
+
+        map.on('zoomend', () => {
+          const zoom = map.getZoom();
+          const { lngSpan, latSpan } = getGeoSpan(currentRoutes);
+          const wantClusters = zoom <= CLUSTER_ZOOM_THRESHOLD && (lngSpan > 0.25 || latSpan > 0.25);
+          if ((wantClusters && activeMode !== 'clusters') || (!wantClusters && activeMode !== 'tracks')) {
+            renderOverlays(wantClusters ? 'clusters' : 'tracks');
+          }
+        });
+
+        map.on('click', () => showHoverCard(null));
+
+        document.addEventListener('theme-change', (e) => {
+          map.setMapStyle(e.detail.dark ? 'amap://styles/darkblue' : 'amap://styles/whitesmoke');
+          if (activeMode === 'tracks') renderOverlays('tracks');
+        });
+
+        if (mapFitDoneBtn) {
+          mapFitDoneBtn.addEventListener('click', () => {
+            fitRoutes(currentRoutes, true);
+            renderOverlays('tracks');
+          });
+        }
+
+        if (mapFitAllBtn) {
+          mapFitAllBtn.addEventListener('click', () => {
+            fitRoutes(currentRoutes, false);
+            const { lngSpan, latSpan } = getGeoSpan(currentRoutes);
+            renderOverlays(lngSpan > 3 || latSpan > 2.5 ? 'clusters' : 'tracks');
+          });
+        }
+
+        if (mapSatBtn) {
+          mapSatBtn.addEventListener('click', () => {
+            isSat = !isSat;
+            if (isSat) map.add(satLayer);
+            else map.remove(satLayer);
+            mapSatBtn.classList.toggle('is-active', isSat);
+            mapSatBtn.setAttribute('aria-pressed', String(isSat));
+          });
+        }
+
+        mapController = {
+          sync: syncWithFilters,
+          resize: () => map.resize(),
+        };
+        syncWithFilters(true);
+        return mapController;
+      })();
+
+      return mapInitPromise;
+    }
+
+    function applyMapVisibility() {
+      if (!mapPanel || !mapToggleBtn) return;
+      mapPanel.hidden = !state.mapOpen;
+      mapToggleBtn.classList.toggle('is-active', state.mapOpen);
+      mapToggleBtn.setAttribute('aria-expanded', String(state.mapOpen));
+      if (state.mapOpen) {
+        createMapController().then((ctrl) => {
+          if (ctrl) {
+            ctrl.resize();
+            ctrl.sync(false);
+          }
+        });
+      }
+    }
+
+    function render(fitMap = false) {
       const sorted = [...cards].sort(compareCards);
       let visibleCount = 0;
 
       sorted.forEach((card) => {
         const statusOk = matchesStatus(card.dataset.status, state.status);
+        const regionOk = state.region === 'all' || card.dataset.region === state.region;
         const locationOk = state.location === 'all' || card.dataset.location === state.location;
-        const visible = statusOk && locationOk;
+        const visible = statusOk && regionOk && locationOk;
         card.hidden = !visible;
         if (visible) visibleCount += 1;
         listEl.appendChild(card);
@@ -479,6 +975,10 @@ permalink: /hikes/
 
       if (emptyEl) {
         emptyEl.hidden = visibleCount > 0;
+      }
+
+      if (mapController && state.mapOpen) {
+        mapController.sync(fitMap);
       }
 
       requestAnimationFrame(updateTitleMarquees);
@@ -492,17 +992,24 @@ permalink: /hikes/
           t.classList.toggle('is-active', active);
           t.setAttribute('aria-selected', String(active));
         });
-        render();
+        render(true);
+      });
+    });
+
+    regionChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.region = chip.dataset.filterRegion;
+        state.location = 'all';
+        syncRegionAndLocationChips();
+        render(true);
       });
     });
 
     locationChips.forEach((chip) => {
       chip.addEventListener('click', () => {
         state.location = chip.dataset.filterLocation;
-        locationChips.forEach((c) => {
-          c.classList.toggle('is-active', c === chip);
-        });
-        render();
+        syncRegionAndLocationChips();
+        render(true);
       });
     });
 
@@ -516,7 +1023,7 @@ permalink: /hikes/
           state.sortDir = 'desc';
         }
         syncSortButtons();
-        render();
+        render(false);
       });
     });
 
@@ -528,19 +1035,26 @@ permalink: /hikes/
       });
     });
 
+    if (mapToggleBtn) {
+      mapToggleBtn.addEventListener('click', () => {
+        state.mapOpen = !state.mapOpen;
+        localStorage.setItem('hikes-map-open', String(state.mapOpen));
+        applyMapVisibility();
+      });
+    }
+
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
         state.status = 'all';
+        state.region = 'all';
         state.location = 'all';
         statusTabs.forEach((t) => {
           const active = t.dataset.filterStatus === 'all';
           t.classList.toggle('is-active', active);
           t.setAttribute('aria-selected', String(active));
         });
-        locationChips.forEach((c) => {
-          c.classList.toggle('is-active', c.dataset.filterLocation === 'all');
-        });
-        render();
+        syncRegionAndLocationChips();
+        render(true);
       });
     }
 
@@ -550,7 +1064,9 @@ permalink: /hikes/
       resizeRaf = requestAnimationFrame(updateTitleMarquees);
     });
 
+    syncRegionAndLocationChips();
     applyView();
-    render();
+    render(false);
+    applyMapVisibility();
   })();
 </script>

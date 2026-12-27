@@ -146,6 +146,7 @@
   color: var(--fg-muted);
   font-size: 0.76rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 0.16s ease,
@@ -203,6 +204,285 @@
   background: var(--c-surface-elevated);
   color: var(--fg-deeper);
   box-shadow: var(--shadow-xs);
+}
+
+.hikes-map-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2rem;
+  padding: 0 0.62rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border-color);
+  background: var(--c-surface);
+  color: var(--fg-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.hikes-map-toggle:hover {
+  border-color: var(--c-border-strong);
+  color: var(--fg-deep);
+}
+
+.hikes-map-toggle.is-active {
+  background: var(--c-surface-elevated);
+  border-color: var(--c-border-strong);
+  color: var(--fg-deeper);
+  box-shadow: var(--shadow-xs);
+}
+
+.hikes-chip-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  opacity: 0.72;
+  margin-left: 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* === Multi-Scale Footprint Map === */
+.hikes-map-panel {
+  margin-bottom: 1.4rem;
+}
+
+.hikes-map-panel[hidden] {
+  display: none;
+}
+
+.hikes-map-stage {
+  position: relative;
+  height: 360px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-border-color);
+  background: var(--c-surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.hikes-overview-map {
+  width: 100%;
+  height: 100%;
+}
+
+.hikes-overview-map .amap-logo,
+.hikes-overview-map .amap-copyright {
+  display: none !important;
+}
+
+.hikes-map-hud-top {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--c-border-color);
+  background: color-mix(in srgb, var(--c-surface-elevated) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.hikes-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: var(--fg-deep);
+}
+
+.hikes-map-swatch {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 999px;
+}
+
+.hikes-map-legend-item.is-done .hikes-map-swatch {
+  background: var(--success);
+}
+
+.hikes-map-legend-item.is-planned .hikes-map-swatch {
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--fg-subtle) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.hikes-map-legend-sep {
+  color: var(--fg-subtle);
+}
+
+.hikes-map-controls {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border-color);
+  background: color-mix(in srgb, var(--c-surface-elevated) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.hikes-map-ctrl-btn {
+  padding: 0.2rem 0.52rem;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.hikes-map-ctrl-btn[hidden] {
+  display: none;
+}
+
+.hikes-map-ctrl-btn:hover {
+  background: var(--c-hover-bg);
+  color: var(--fg-deeper);
+}
+
+.hikes-map-ctrl-btn.is-active {
+  background: var(--primary-color);
+  color: var(--c-bg);
+}
+
+.hikes-map-hover-card {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-width: min(320px, calc(100% - 1.3rem));
+  padding: 0.52rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border-strong);
+  background: color-mix(in srgb, var(--c-surface-elevated) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+}
+
+.hikes-map-hover-card[hidden] {
+  display: none;
+}
+
+.hikes-map-hover-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.hikes-map-hover-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--fg-subtle);
+}
+
+.hikes-map-hover-card[data-status='done'] .hikes-map-hover-dot,
+.hikes-map-hover-card[data-status='multi'] .hikes-map-hover-dot {
+  background: var(--success);
+}
+
+.hikes-map-hover-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--fg-deeper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hikes-map-hover-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--fg-muted);
+}
+
+.hikes-map-hover-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Multi-Region Cluster Pin */
+.hikes-cluster-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.62rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--c-border-strong);
+  background: color-mix(in srgb, var(--c-surface-elevated) 92%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+  color: var(--fg-deep);
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-spring), border-color 0.16s ease;
+}
+
+.hikes-cluster-pin:hover {
+  transform: scale(1.06);
+  border-color: var(--accent-color);
+}
+
+.hikes-cluster-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fg-subtle);
+}
+
+.hikes-cluster-pin.has-done .hikes-cluster-dot {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 24%, transparent);
+}
+
+.hikes-cluster-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .hikes-locations {
@@ -684,6 +964,36 @@
   .hikes-actions {
     width: 100%;
     justify-content: space-between;
+    gap: 0.35rem;
+  }
+
+  .hikes-sort-btn {
+    padding: 0 0.42rem;
+    font-size: 0.72rem;
+  }
+
+  .hikes-map-toggle {
+    padding: 0 0.48rem;
+  }
+
+  .hikes-map-toggle span {
+    display: none;
+  }
+
+  .hikes-map-stage {
+    height: 270px;
+  }
+
+  .hikes-map-hud-top {
+    top: auto;
+    bottom: 0.55rem;
+    left: 0.55rem;
+    font-size: 0.66rem;
+    padding: 0.22rem 0.5rem;
+  }
+
+  .hikes-map-stage:has(.hikes-map-hover-card:not([hidden])) .hikes-map-hud-top {
+    opacity: 0;
   }
 
   .hikes-grid[data-view='list'] .hike-info {

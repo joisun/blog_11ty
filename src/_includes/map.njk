@@ -21,6 +21,33 @@
                 <path fill="black" d="M6 18H4q-.425 0-.712-.288T3 17t.288-.712T4 16h3q.425 0 .713.288T8 17v3q0 .425-.288.713T7 21t-.712-.288T6 20zm12 0v2q0 .425-.288.713T17 21t-.712-.288T16 20v-3q0-.425.288-.712T17 16h3q.425 0 .713.288T21 17t-.288.713T20 18zM6 6V4q0-.425.288-.712T7 3t.713.288T8 4v3q0 .425-.288.713T7 8H4q-.425 0-.712-.288T3 7t.288-.712T4 6zm12 0h2q.425 0 .713.288T21 7t-.288.713T20 8h-3q-.425 0-.712-.288T16 7V4q0-.425.288-.712T17 3t.713.288T18 4z"/>
             </svg>
         </button>
+        <button
+            class="map-btn playback-btn"
+            type="button"
+            title="回放轨迹"
+            aria-label="回放轨迹"
+            aria-pressed="false"
+        >
+            <svg
+                class="icon-play"
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+            >
+                <path fill="currentColor" d="M8 5.14v14l11-7z"/>
+            </svg>
+            <svg
+                class="icon-pause"
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                style="display:none"
+            >
+                <path fill="currentColor" d="M6 19h4V5H6zm8-14v14h4V5z"/>
+            </svg>
+        </button>
     </div>
     <div class="ui-controls-right">
         <button class="map-btn toggle-btn">
@@ -150,15 +177,23 @@
     width: 100%; height: 100%; overflow: hidden;
     background: #f8fafc; position: relative;
 }
-.ui-controls-left { position: absolute; top: 12px; left: 12px; z-index: 100; }
+.ui-controls-left { position: absolute; top: 12px; left: 12px; z-index: 100; display: flex; align-items: center; gap: 6px; }
 .ui-controls-right { position: absolute; top: 12px; right: 12px; z-index: 100; }
 .ui-controls-bottom { position: absolute; bottom: 12px; right: 12px; z-index: 100; }
 .map-btn {
-    background: rgb(255 255 255 / 43%); backdrop-filter: blur(8px);
-    border: none; padding: 2px; border-radius: 6px; cursor: pointer;
+    background: rgb(255 255 255 / 65%); backdrop-filter: blur(8px);
+    border: none; padding: 3px; border-radius: 6px; cursor: pointer;
     transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+    color: #18181b; width: 28px; height: 28px;
 }
-.map-btn:hover { background: rgba(255, 255, 255, 0.7); }
+.map-btn:hover { background: rgba(255, 255, 255, 0.88); }
+.map-btn.is-playing { background: var(--accent-color, #2563eb); color: #fff; }
+.playback-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent-color, #2563eb);
+    border: 2.5px solid #fff;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-color, #2563eb) 35%, transparent);
+}
 .status-indicator { position: absolute; bottom: 12px; left: 12px; z-index: 100; pointer-events: none; }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; transition: background 0.3s; }
 .status-dot.loading { background: #f59e0b; animation: breath 1.5s infinite; }
@@ -232,6 +267,7 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
 
     const toggleBtn = el.querySelector('.toggle-btn');
     const fullscreenBtn = el.querySelector('.fullscreen-btn');
+    const playbackBtn = el.querySelector('.playback-btn');
     const recenterBtn = el.querySelector('.recenter-btn');
     const dot = el.querySelector('.status-dot');
 
@@ -561,10 +597,130 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
                     focusedState = { pt, label: poi.name };
                     renderCursor(pt, poi.name);
                 },
+                setDist(dist) {
+                    if (dist === null) {
+                        if (focusedState) renderCursor(focusedState.pt, focusedState.label);
+                        else renderCursor(null, '');
+                        return;
+                    }
+                    renderCursor(findNearestByDist(dist), '回放');
+                },
             };
         }
 
         elevationController = initElevationChart();
+
+        // === 轨迹回放控制器 ===
+        if (playbackBtn && trackPoints.length >= 2) {
+            const iconPlay = playbackBtn.querySelector('.icon-play');
+            const iconPause = playbackBtn.querySelector('.icon-pause');
+            const totalTrackDist = trackPoints[trackPoints.length - 1].dist || 1;
+            const PLAYBACK_DURATION_MS = 10000;
+            let isPlaying = false;
+            let progress = 0;
+            let lastFrameTime = 0;
+            let rafId = 0;
+            let playbackMarker = null;
+            let playbackTrail = null;
+
+            function syncPlayIcon() {
+                iconPlay.style.display = isPlaying ? 'none' : 'block';
+                iconPause.style.display = isPlaying ? 'block' : 'none';
+                playbackBtn.classList.toggle('is-playing', isPlaying);
+                playbackBtn.setAttribute('aria-pressed', String(isPlaying));
+                playbackBtn.title = isPlaying ? '暂停回放' : '回放轨迹';
+            }
+
+            function findPointIndexByDist(targetDist) {
+                let lo = 0;
+                let hi = trackPoints.length - 1;
+                while (lo < hi) {
+                    const mid = (lo + hi) >> 1;
+                    if (trackPoints[mid].dist < targetDist) lo = mid + 1;
+                    else hi = mid;
+                }
+                return lo;
+            }
+
+            function drawPlaybackAt(ratio) {
+                const targetDist = ratio * totalTrackDist;
+                const idx = findPointIndexByDist(targetDist);
+                const pt = trackPoints[idx];
+                const pathSlice = trackPoints.slice(0, idx + 1).map(p => p.pos);
+
+                if (!playbackTrail) {
+                    playbackTrail = new AMap.Polyline({
+                        path: pathSlice,
+                        strokeColor: '#2563eb',
+                        strokeWeight: 4.5,
+                        strokeOpacity: 0.92,
+                        lineJoin: 'round',
+                        lineCap: 'round',
+                        zIndex: 180,
+                    });
+                    map.add(playbackTrail);
+                } else {
+                    playbackTrail.setPath(pathSlice);
+                }
+
+                if (!playbackMarker) {
+                    playbackMarker = new AMap.Marker({
+                        position: pt.pos,
+                        content: '<div class="playback-dot"></div>',
+                        offset: new AMap.Pixel(-7, -7),
+                        zIndex: 250,
+                    });
+                    map.add(playbackMarker);
+                } else {
+                    playbackMarker.setPosition(pt.pos);
+                }
+
+                elevationController?.setDist(pt.dist);
+            }
+
+            function stopPlayback(clearVisual = false) {
+                isPlaying = false;
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = 0;
+                if (clearVisual) {
+                    if (playbackMarker) { map.remove(playbackMarker); playbackMarker = null; }
+                    if (playbackTrail) { map.remove(playbackTrail); playbackTrail = null; }
+                    elevationController?.setDist(null);
+                    progress = 0;
+                }
+                syncPlayIcon();
+            }
+
+            function step(ts) {
+                if (!isPlaying) return;
+                if (!lastFrameTime) lastFrameTime = ts;
+                const dt = ts - lastFrameTime;
+                lastFrameTime = ts;
+                progress = Math.min(1, progress + dt / PLAYBACK_DURATION_MS);
+                drawPlaybackAt(progress);
+
+                if (progress >= 1) {
+                    stopPlayback(false);
+                    return;
+                }
+                rafId = requestAnimationFrame(step);
+            }
+
+            playbackBtn.addEventListener('click', () => {
+                if (isPlaying) {
+                    stopPlayback(false);
+                } else {
+                    if (progress >= 1) progress = 0;
+                    isPlaying = true;
+                    lastFrameTime = 0;
+                    syncPlayIcon();
+                    if (trackPolylines.length) map.setFitView(trackPolylines, false, [40, 40, 40, 40]);
+                    rafId = requestAnimationFrame(step);
+                }
+            });
+        } else if (playbackBtn) {
+            playbackBtn.style.display = 'none';
+        }
 
         // 直接从 XML DOM 提取 POI（togeojson 会丢失未命名点的 HTML description）
         function parsePlacemark(placemark) {
