@@ -5,7 +5,7 @@
 :root {
   --code-bg: #f6f6f7;
   --code-fg: #27272a;
-  --code-comment: #a1a1aa;
+  --code-comment: #71717a;
   --code-keyword: #be185d;
   --code-string: #047857;
   --code-function: #1d4ed8;
@@ -19,7 +19,7 @@
 html.dark {
   --code-bg: #111115;
   --code-fg: #e4e4e7;
-  --code-comment: #63636e;
+  --code-comment: #7c7c88;
   --code-keyword: #f472b6;
   --code-string: #6ee7b7;
   --code-function: #93c5fd;
@@ -51,16 +51,18 @@ pre[class*='language-'],
   background: var(--code-bg);
   border: 1px solid var(--c-border-color);
   border-radius: var(--radius-md);
-  padding: 1.1rem 1.25rem;
+  padding: 0;
   margin: 1.5rem 0;
-  overflow-x: auto;
+  overflow: hidden;
   box-shadow: var(--shadow-xs);
 }
 
 pre[class*='language-'] code {
+  display: block;
+  overflow-x: auto;
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 1.15rem 1.25rem;
   font-size: inherit;
   color: inherit;
 }

@@ -21,6 +21,46 @@ iframe {
   border-bottom: 1px solid var(--c-border-color);
 }
 
+.post-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.post-top-row .post-meta {
+  margin: 0;
+}
+
+.prose a.post-back-link,
+.post-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-decoration: none;
+  border-bottom: none;
+  padding: 0;
+  transition: color 0.16s ease;
+}
+
+.post-back-link svg {
+  transition: transform 0.18s var(--ease-spring);
+}
+
+.prose a.post-back-link:hover,
+.post-back-link:hover {
+  color: var(--fg-deeper);
+}
+
+.post-back-link:hover svg {
+  transform: translateX(-2px);
+}
+
 .prose h1,
 .post-title {
   color: var(--fg-deeper);
@@ -76,12 +116,20 @@ iframe {
   position: relative;
   color: var(--fg-deeper);
   font-weight: 640;
-  font-size: 1.35rem;
+  font-size: 1.32rem;
   letter-spacing: -0.022em;
-  margin-top: 2.4em;
+  margin-top: 2.5em;
   margin-bottom: 0.85em;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--c-border-color);
   line-height: 1.35;
   scroll-margin-top: 5rem;
+}
+
+.post-body > h2:first-child {
+  margin-top: 0.5rem;
+  padding-top: 0;
+  border-top: none;
 }
 
 .prose h3 {
@@ -165,7 +213,7 @@ iframe {
 }
 
 /* Links */
-.prose a:not(.header-anchor):not(.post-tag) {
+.prose a:not(.header-anchor):not(.post-tag):not(.post-back-link) {
   color: var(--fg-deeper);
   font-weight: 480;
   text-decoration: none;
@@ -177,7 +225,7 @@ iframe {
     color 0.18s ease;
 }
 
-.prose a:not(.header-anchor):not(.post-tag):hover {
+.prose a:not(.header-anchor):not(.post-tag):not(.post-back-link):hover {
   border-bottom-color: var(--fg-deeper);
 }
 
@@ -220,6 +268,7 @@ iframe {
 .prose pre {
   position: relative;
   overflow: hidden;
+  padding: 0;
   height: auto !important;
   max-height: unset !important;
 }
@@ -228,7 +277,7 @@ iframe {
   display: block;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0;
+  padding: 1.15rem 1.25rem;
   background: transparent;
   border: none;
 }
@@ -446,6 +495,10 @@ iframe {
 }
 
 /* Floating Comments Trigger & Drawer */
+body:has(.giscus-fab) .footer-inner {
+  padding-bottom: 4.25rem;
+}
+
 .giscus-fab {
   position: fixed;
   right: 1.25rem;

@@ -109,27 +109,31 @@
 
         <header class="site-header">
             <nav class="main-nav" aria-label="Main navigation">
-                <a
-                    href="{{ '/' | url }}"
-                    class="nav-brand"
-                    aria-label="Joisun Home"
-                >
-                    <span class="nav-brand-name">joisun</span>
+                <div class="nav-brand">
+                    <a
+                        href="{{ '/' | url }}"
+                        class="nav-brand-name"
+                        aria-label="Joisun Home"
+                    >joisun</a>
                     {% if page.url != '/' %}
                     <span class="nav-brand-slash" aria-hidden="true">/</span>
+                    {% if page.url.startsWith('/posts/Hikes/') %}
+                    <a href="{{ '/hikes/' | url }}" class="nav-brand-section is-link">hikes</a>
+                    {% elif page.url.startsWith('/posts/') %}
+                    <a href="{{ '/archieve/' | url }}" class="nav-brand-section is-link">posts</a>
+                    {% else %}
                     <span class="nav-brand-section">
                         {%- if page.url == '/archieve/' -%}archive
                         {%- elif page.url == '/tags/' -%}tags
                         {%- elif page.url == '/routine/' -%}routine
                         {%- elif page.url == '/hikes/' -%}hikes
                         {%- elif page.url == '/photos/' -%}photos
-                        {%- elif page.url.startsWith('/posts/Hikes/') -%}hike
-                        {%- elif page.url.startsWith('/posts/') -%}post
                         {%- else -%}{{ (title or page.url) | replace('/', '') | lower }}
                         {%- endif -%}
                     </span>
                     {% endif %}
-                </a>
+                    {% endif %}
+                </div>
 
                 <div class="nav-items">
                     <a
@@ -323,6 +327,18 @@
         </footer>
 
         <script>
+            // 详情页智能返回：站内来源优先 history.back() 保留筛选与滚动位置，直链访问回退到上级页面
+            document.addEventListener('click', (e) => {
+                const backLink = e.target.closest('a[data-smart-back]');
+                if (!backLink || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                try {
+                    if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) {
+                        e.preventDefault();
+                        window.history.back();
+                    }
+                } catch {}
+            });
+
             const previewTarget = document.querySelector('.prose');
             if (previewTarget && previewTarget.querySelector('img')) {
                 const css = document.createElement('link');

@@ -2,58 +2,123 @@
 layout: base.njk
 ---
 
+{% set tocHtml = content | toc %}
+
 <div class="reading-progress" aria-hidden="true">
     <div class="reading-progress-bar"></div>
 </div>
 
-{# data-pagefind-body 是搜索框架 pagefind 用的 #}
-<article class="prose" data-pagefind-body>
-    <header class="post-header">
-        <p class="post-meta">
-            <time datetime="{{ page.date | isoDate }}">{{ page.date | date('YYYY-MM-DD') }}</time>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span>{{ content | readingTime }}</span>
-        </p>
+<div class="post-shell{% if tocHtml %} has-toc{% endif %}">
+    <div class="post-main">
+        {# data-pagefind-body 是搜索框架 pagefind 用的 #}
+        <article class="prose" data-pagefind-body>
+            <header class="post-header">
+                <div class="post-top-row">
+                    <a
+                        href="{{ '/archieve/' | url }}"
+                        class="post-back-link"
+                        data-smart-back
+                        title="返回上一级 (Backspace)"
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="m15 18-6-6 6-6"/>
+                        </svg>
+                        <span>返回</span>
+                    </a>
+                    <p class="post-meta">
+                        <time datetime="{{ page.date | isoDate }}">{{ page.date | date('YYYY-MM-DD') }}</time>
+                        <span class="meta-sep" aria-hidden="true">·</span>
+                        <span>{{ content | readingTime }}</span>
+                    </p>
+                </div>
 
-        <h1 class="post-title">{{ title }}</h1>
+                <h1 class="post-title">{{ title }}</h1>
 
-        {% if tags %}
-        <div class="post-tags">
-            {% for tag in tags %}
-            {% if tag != "post" and tag != "posts" %}
-            <a href="{{ '/tags/?name=' + tag | url }}" class="post-tag">{{ tag }}</a>
+                {% if tags %}
+                <div class="post-tags">
+                    {% for tag in tags %}
+                    {% if tag != "post" and tag != "posts" %}
+                    <a href="{{ '/tags/?name=' + tag | url }}" class="post-tag">{{ tag }}</a>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </header>
+
+            {% if tocHtml %}
+            <details class="post-toc-mobile">
+                <summary class="post-toc-mobile-summary">
+                    <span>目录</span>
+                    <svg
+                        class="post-toc-chevron"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </summary>
+                <div class="post-toc-mobile-body">
+                    {{ tocHtml | safe }}
+                </div>
+            </details>
             {% endif %}
-            {% endfor %}
-        </div>
+
+            <div class="post-body">
+                {{ content | safe }}
+            </div>
+        </article>
+
+        {% set newerPost = collections.posts | getPreviousCollectionItem %}
+        {% set olderPost = collections.posts | getNextCollectionItem %}
+        {% if newerPost or olderPost %}
+        <nav class="post-pager" aria-label="Adjacent posts">
+            {% if olderPost %}
+            <a href="{{ olderPost.url | url }}" class="pager-item pager-prev">
+                <span class="pager-label">← Previous</span>
+                <span class="pager-title">{{ olderPost.data.title }}</span>
+            </a>
+            {% else %}
+            <div></div>
+            {% endif %}
+
+            {% if newerPost %}
+            <a href="{{ newerPost.url | url }}" class="pager-item pager-next">
+                <span class="pager-label">Next →</span>
+                <span class="pager-title">{{ newerPost.data.title }}</span>
+            </a>
+            {% endif %}
+        </nav>
         {% endif %}
-    </header>
-
-    <div class="post-body">
-        {{ content | safe }}
     </div>
-</article>
 
-{% set newerPost = collections.posts | getPreviousCollectionItem %}
-{% set olderPost = collections.posts | getNextCollectionItem %}
-{% if newerPost or olderPost %}
-<nav class="post-pager" aria-label="Adjacent posts">
-    {% if olderPost %}
-    <a href="{{ olderPost.url | url }}" class="pager-item pager-prev">
-        <span class="pager-label">← Previous</span>
-        <span class="pager-title">{{ olderPost.data.title }}</span>
-    </a>
-    {% else %}
-    <div></div>
+    {% if tocHtml %}
+    <aside class="post-toc-rail" aria-label="Table of contents">
+        <div class="post-toc-sticky">
+            <div class="post-toc-heading">On this page</div>
+            {{ tocHtml | safe }}
+        </div>
+    </aside>
     {% endif %}
-
-    {% if newerPost %}
-    <a href="{{ newerPost.url | url }}" class="pager-item pager-next">
-        <span class="pager-label">Next →</span>
-        <span class="pager-title">{{ newerPost.data.title }}</span>
-    </a>
-    {% endif %}
-</nav>
-{% endif %}
+</div>
 
 {# giscus 评论系统 #}
 <button
@@ -138,10 +203,6 @@ layout: base.njk
     </div>
 </div>
 
-<aside aria-label="Table of contents">
-    {{ content | toc | safe }}
-</aside>
-
 <script>
   const giscusContainer = document.querySelector('#giscus-container');
   const giscusToggle = document.querySelector('#giscus-toggle');
@@ -215,18 +276,67 @@ layout: base.njk
     setCommentsOpen(true);
   }
 
-  // TOC: hover 完整标题 + 滚动高亮
-  const tocLinks = document.querySelectorAll('.table-of-contents li a');
-  tocLinks.forEach(link => { link.title = link.textContent.trim() });
+  // Mobile TOC: clicking an anchor auto-collapses the disclosure
+  const mobileToc = document.querySelector('.post-toc-mobile');
+  if (mobileToc) {
+    mobileToc.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileToc.open = false;
+      });
+    });
+  }
 
-  const tocNav = document.querySelector('.table-of-contents');
-  const tocHeadings = document.querySelectorAll('.prose h2[id], .prose h3[id], .prose h4[id]');
+  // Desktop Sticky TOC: accurate scroll spy + smooth auto-centering inside rail
+  const tocRail = document.querySelector('.post-toc-rail');
+  const tocNav = tocRail?.querySelector('.table-of-contents');
+  const tocLinks = tocNav ? [...tocNav.querySelectorAll('li a')] : [];
+  tocLinks.forEach((link) => {
+    link.title = link.textContent.trim();
+  });
+
+  const tocHeadings = [...document.querySelectorAll('.post-body h2[id], .post-body h3[id], .post-body h4[id]')];
   if (tocHeadings.length && tocLinks.length && tocNav) {
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.find(entry => entry.isIntersecting);
-      if (!visible) return;
+    const linkById = new Map();
+    tocLinks.forEach((link) => {
+      const href = link.getAttribute('href') || '';
+      if (href.startsWith('#')) {
+        const raw = href.slice(1);
+        linkById.set(raw, link);
+        try {
+          linkById.set(decodeURIComponent(raw), link);
+        } catch {}
+      }
+    });
+
+    const trackedHeadings = tocHeadings.filter(h => linkById.has(h.id));
+    let activeId = '';
+    let ticking = false;
+
+    function updateActiveHeading() {
+      ticking = false;
+      if (!trackedHeadings.length) return;
+
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+      let nextId = trackedHeadings[0].id;
+
+      if (atBottom) {
+        nextId = trackedHeadings[trackedHeadings.length - 1].id;
+      } else {
+        const triggerLine = 112;
+        for (const heading of trackedHeadings) {
+          if (heading.getBoundingClientRect().top <= triggerLine) {
+            nextId = heading.id;
+          } else {
+            break;
+          }
+        }
+      }
+
+      if (nextId === activeId) return;
+      activeId = nextId;
+
       tocLinks.forEach(link => link.classList.remove('active'));
-      const activeLink = tocNav.querySelector(`li a[href="#${CSS.escape(visible.target.id)}"]`);
+      const activeLink = linkById.get(activeId);
       if (activeLink) {
         activeLink.classList.add('active');
         if (tocNav.scrollHeight > tocNav.clientHeight) {
@@ -234,7 +344,16 @@ layout: base.njk
           tocNav.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
         }
       }
-    }, { rootMargin: '0px 0px -70% 0px', threshold: 0 });
-    tocHeadings.forEach(heading => observer.observe(heading));
+    }
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(updateActiveHeading);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateActiveHeading();
   }
 </script>
