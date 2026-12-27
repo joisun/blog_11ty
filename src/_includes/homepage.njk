@@ -10,6 +10,57 @@ layout: base.njk
         {% endif %}
     </header>
 
+    {% set pulse = collections.homePulse %}
+    {% if pulse and (pulse.latestHike or pulse.months.length) %}
+    <section class="home-pulse" aria-label="最近动态">
+        {% if pulse.latestHike %}
+        <a href="{{ pulse.latestHike.url | url }}" class="home-pulse-hike">
+            {% if pulse.latestHike.trackSvg %}
+            <span class="home-pulse-track" aria-hidden="true">{{ pulse.latestHike.trackSvg | safe }}</span>
+            {% endif %}
+            <span class="home-pulse-hike-body">
+                <span class="home-pulse-kicker">
+                    <span class="home-pulse-dot" aria-hidden="true"></span>
+                    <span>最近山野</span>
+                    <time class="home-pulse-date" datetime="{{ pulse.latestHike.date }}">{{ pulse.latestHike.date }}</time>
+                </span>
+                <span class="home-pulse-hike-line">
+                    <strong class="home-pulse-hike-title">{{ pulse.latestHike.title }}</strong>
+                    <span class="home-pulse-hike-meta">
+                        {%- if pulse.latestHike.distance %}{{ pulse.latestHike.distance }} km{% endif -%}
+                        {%- if pulse.latestHike.elevation %} · ↑{{ pulse.latestHike.elevation }} m{% endif -%}
+                        {%- if pulse.latestHike.duration %} · {{ pulse.latestHike.duration }}{% endif -%}
+                    </span>
+                </span>
+            </span>
+        </a>
+        {% endif %}
+
+        {% if pulse.months.length %}
+        <a
+            href="{{ '/hikes/' | url }}"
+            class="home-pulse-activity"
+            title="查看徒步足迹与全年活跃记录"
+        >
+            <span class="home-pulse-kicker">
+                <span>近 12 个月</span>
+                <span class="home-pulse-summary">{{ pulse.postCount12m }} 篇 · {{ pulse.hikeCount12m }} 次徒步</span>
+            </span>
+            <span class="home-pulse-bars" aria-hidden="true">
+                {% for m in pulse.months %}
+                <span
+                    class="home-pulse-bar"
+                    data-level="{{ m.level }}"
+                    data-has-hike="{% if m.hikes > 0 %}true{% else %}false{% endif %}"
+                    title="{{ m.key }} · {{ m.posts }} 篇写作 · {{ m.hikes }} 次徒步"
+                ></span>
+                {% endfor %}
+            </span>
+        </a>
+        {% endif %}
+    </section>
+    {% endif %}
+
     <section class="home-index" aria-label="Recent writing">
         {% set top = homepage.recentPostsMaxLength %}
         {% set posts = collections.posts.slice(0, top) %}

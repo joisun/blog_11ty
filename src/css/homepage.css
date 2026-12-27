@@ -7,8 +7,8 @@
 }
 
 .home-intro {
-  margin-bottom: 3rem;
-  padding-bottom: 2rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--c-border-color);
 }
 
@@ -27,6 +27,171 @@
   line-height: 1.6;
   color: var(--fg-muted);
   max-width: 48ch;
+}
+
+/* Now / Activity Pulse Strip */
+.home-pulse {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 2.25rem;
+}
+
+.home-pulse-hike,
+.home-pulse-activity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-border-color);
+  background: var(--c-surface-elevated);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.2s var(--ease-spring);
+}
+
+.home-pulse-activity {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.home-pulse-hike:hover,
+.home-pulse-activity:hover {
+  border-color: var(--c-border-strong);
+  background: var(--c-surface);
+  transform: translateY(-1px);
+}
+
+.home-pulse-track {
+  width: 48px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-color);
+}
+
+.home-pulse-track svg {
+  width: 100%;
+  height: 100%;
+  color: var(--success);
+}
+
+.home-pulse-track svg polyline {
+  stroke-width: 3.5;
+}
+
+.home-pulse-hike-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.home-pulse-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 20%, transparent);
+  flex-shrink: 0;
+}
+
+.home-pulse-date,
+.home-pulse-summary {
+  margin-left: auto;
+  color: var(--fg-subtle);
+  white-space: nowrap;
+}
+
+.home-pulse-hike-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.home-pulse-hike-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--fg-deeper);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.home-pulse-hike-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-pulse-bars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: end;
+  gap: 4px;
+  height: 18px;
+}
+
+.home-pulse-bar {
+  display: block;
+  border-radius: 2px;
+  background: var(--c-border-strong);
+  height: 4px;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.home-pulse-bar[data-level='1'] {
+  height: 8px;
+  background: color-mix(in srgb, var(--fg-muted) 55%, transparent);
+}
+
+.home-pulse-bar[data-level='2'] {
+  height: 13px;
+  background: color-mix(in srgb, var(--fg-deep) 72%, transparent);
+}
+
+.home-pulse-bar[data-level='3'] {
+  height: 18px;
+  background: var(--fg-deeper);
+}
+
+.home-pulse-bar[data-has-hike='true'][data-level='1'] {
+  background: color-mix(in srgb, var(--success) 55%, transparent);
+}
+
+.home-pulse-bar[data-has-hike='true'][data-level='2'] {
+  background: color-mix(in srgb, var(--success) 80%, transparent);
+}
+
+.home-pulse-bar[data-has-hike='true'][data-level='3'] {
+  background: var(--success);
 }
 
 /* Asymmetric Year-Grouped Ledger */
@@ -193,8 +358,19 @@
 /* Mobile Collapse */
 @media (max-width: 640px) {
   .home-intro {
-    margin-bottom: 2rem;
-    padding-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .home-pulse {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .home-pulse-hike-line {
+    flex-wrap: wrap;
+    row-gap: 0.08rem;
   }
 
   .ledger-row {
