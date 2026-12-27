@@ -11,42 +11,40 @@ layout: base.njk
 <div class="map-post-layout">
     <!-- 标题栏 -->
     <div class="map-post-header">
-        <a
-            href="{{ '/hikes/' | url }}"
-            class="map-back-btn"
-            data-smart-back
-            aria-label="返回徒步列表"
-            title="返回上一级 (Backspace)"
-        >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-            >
-                <path d="m15 18-6-6 6-6"/>
-            </svg>
-            <span class="map-back-text">返回</span>
-        </a>
         <div class="map-post-header-left">
-            <h1 class="map-post-title">{{ title }}</h1>
-            {%- if route %}
-            <p class="map-post-route">{{ route | join(' → ') }}</p>
-            {%- endif %}
+            <div class="map-post-title-line">
+                <a
+                    href="{{ '/hikes/' | url }}"
+                    class="map-back-btn"
+                    data-smart-back
+                    aria-label="返回徒步列表"
+                    title="返回上一级 (Backspace)"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m15 18-6-6 6-6"/>
+                    </svg>
+                </a>
+                <h1 class="map-post-title">{{ title }}</h1>
+            </div>
             <p class="map-post-subtitle">
+                {%- if route %}<span class="map-post-route-inline">{{ route | join(' → ') }}</span> · {% endif -%}
                 <time datetime="{{ hikeLatestDate | isoDate }}">{{ hikeLatestDate | formatDate }}</time>
                 · {% if hikeCount === 0 %}收藏线路{% elif hikeCount > 1 %}已走 {{ hikeCount }} 次{% else %}已走 1 次{% endif %}
-                {%- if location %} · 📍{{ location }}{% endif -%}
-                {%- if distance %} · {{ distance }}km{% endif -%}
+                {%- if location %} · {{ location }}{% endif -%}
+                {%- if distance %} · {{ distance }} km{% endif -%}
                 {%- if displayDuration %} · {{ displayDuration }}{% endif -%}
-                {%- if elevation %} · ↑{{ elevation }}m{% endif -%}
-                · {{ content | readingTime }}
+                {%- if elevation %} · ↑{{ elevation }} m{% endif -%}
             </p>
         </div>
         <div class="map-post-header-actions">
@@ -86,29 +84,6 @@ layout: base.njk
                 </svg>
                 <span class="poster-trigger-text">海报</span>
             </button>
-            <button
-                class="toggle-journal-btn"
-                aria-label="收起正文"
-                title="展开/收起正文"
-            >
-                <svg
-                    class="toggle-journal-icon"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M4 6h16"/>
-                    <path d="M4 12h16"/>
-                    <path d="M4 18h7"/>
-                </svg>
-                <span class="toggle-journal-text">收起正文</span>
-            </button>
         </div>
     </div>
 
@@ -129,36 +104,63 @@ layout: base.njk
         </div>
     </div>
 
-    <!-- 第三列：文章 -->
-    <div class="map-post-journal">
-        <article class="map-post prose" data-pagefind-body>
-            {% if hikeCheckins.length > 0 %}
-            <section class="hike-checkins" aria-label="打卡记录">
-                <h2 class="hike-checkins-title">打卡记录</h2>
-                <div class="hike-checkins-list" role="list">
-                    {% for item in hikeCheckins %}
-                    <div class="hike-checkin-item" role="listitem">
-                        <span class="hike-checkin-index">#{{ loop.revindex }}</span>
-                        {% if item.date %}
-                        <time class="hike-checkin-date" datetime="{{ item.date }}">{{ item.date }}</time>
-                        {% else %}
-                        <span class="hike-checkin-date is-empty">—</span>
-                        {% endif %}
-                        {% if item.duration or item.steps %}
-                        <span class="hike-checkin-metrics">
-                            {%- if item.duration %}<span class="hike-checkin-metric">{{ item.duration }}</span>{% endif -%}
-                            {%- if item.steps %}<span class="hike-checkin-metric">{{ item.steps | formatNumber }} 步</span>{% endif -%}
-                        </span>
-                        {% endif %}
+    <!-- 第三列：文章（带侧边 Handlebar 折叠把手） -->
+    <div class="map-post-journal-wrap">
+        <button
+            type="button"
+            class="journal-handlebar"
+            id="journal-handlebar"
+            aria-label="收起正文"
+            aria-expanded="true"
+            title="收起正文"
+        >
+            <span class="journal-handlebar-pill" aria-hidden="true">
+                <svg
+                    class="journal-handlebar-chevron"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="m9 18 6-6-6-6"/>
+                </svg>
+            </span>
+        </button>
+        <div class="map-post-journal">
+            <article class="map-post prose" data-pagefind-body>
+                {% if hikeCheckins.length > 0 %}
+                <section class="hike-checkins" aria-label="打卡记录">
+                    <h2 class="hike-checkins-title">打卡记录</h2>
+                    <div class="hike-checkins-list" role="list">
+                        {% for item in hikeCheckins %}
+                        <div class="hike-checkin-item" role="listitem">
+                            <span class="hike-checkin-index">#{{ loop.revindex }}</span>
+                            {% if item.date %}
+                            <time class="hike-checkin-date" datetime="{{ item.date }}">{{ item.date }}</time>
+                            {% else %}
+                            <span class="hike-checkin-date is-empty">—</span>
+                            {% endif %}
+                            {% if item.duration or item.steps %}
+                            <span class="hike-checkin-metrics">
+                                {%- if item.duration %}<span class="hike-checkin-metric">{{ item.duration }}</span>{% endif -%}
+                                {%- if item.steps %}<span class="hike-checkin-metric">{{ item.steps | formatNumber }} 步</span>{% endif -%}
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
-                </div>
-            </section>
-            {% endif %}
-            <section class="journal">
-                {{ content | safe }}
-            </section>
-        </article>
+                </section>
+                {% endif %}
+                <section class="journal">
+                    {{ content | safe }}
+                </section>
+            </article>
+        </div>
     </div>
 </div>
 
@@ -243,20 +245,16 @@ layout: base.njk
 </div>
 
 <script>
-  // 收起/展开文章
-  const toggleBtn = document.querySelector('.toggle-journal-btn');
-  const toggleText = toggleBtn?.querySelector('.toggle-journal-text');
-  const toggleIcon = toggleBtn?.querySelector('.toggle-journal-icon');
+  // 收起/展开文章（侧边 Handlebar）
+  const handlebar = document.getElementById('journal-handlebar');
   const layout = document.querySelector('.map-post-layout');
 
-  if (toggleBtn && layout) {
-    const iconExpand = '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>';
-    const iconCollapse = '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h7"/>';
-
+  if (handlebar && layout) {
     function updateToggle(collapsed) {
-      toggleText.textContent = collapsed ? '展开正文' : '收起正文';
-      toggleIcon.innerHTML = collapsed ? iconExpand : iconCollapse;
-      toggleBtn.setAttribute('aria-label', collapsed ? '展开正文' : '收起正文');
+      const label = collapsed ? '展开正文' : '收起正文';
+      handlebar.setAttribute('aria-label', label);
+      handlebar.setAttribute('aria-expanded', String(!collapsed));
+      handlebar.title = label;
     }
 
     const stored = localStorage.getItem('hike-journal-collapsed');
@@ -265,12 +263,12 @@ layout: base.njk
       updateToggle(true);
     }
 
-    toggleBtn.addEventListener('click', () => {
+    handlebar.addEventListener('click', () => {
       layout.classList.toggle('journal-collapsed');
       const collapsed = layout.classList.contains('journal-collapsed');
       updateToggle(collapsed);
       localStorage.setItem('hike-journal-collapsed', collapsed);
-      window.dispatchEvent(new Event('resize'));
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
     });
   }
 

@@ -13,16 +13,16 @@ body:has(.map-post-layout) #footer {
 /* === Desktop 三栏 grid：地图 + 路书面板 + 文章 === */
 .map-post-layout {
   display: grid;
-  grid-template-columns: 1fr 280px 420px;
+  grid-template-columns: 1fr 276px 400px;
   grid-template-rows: auto 1fr;
-  height: calc(100dvh - var(--nav-height, 68px));
+  height: calc(100dvh - var(--nav-height, 3.35rem));
   overflow: hidden;
-  transition: grid-template-columns 0.3s ease;
+  transition: grid-template-columns 0.28s var(--ease-out-quart);
 }
 
-/* 收起文章 */
+/* 收起文章：保留极细 14px 边缘轨道承载展开把手 */
 .map-post-layout.journal-collapsed {
-  grid-template-columns: 1fr 280px 0px;
+  grid-template-columns: 1fr 276px 14px;
 }
 
 /* === 标题栏（横跨所有列） === */
@@ -32,30 +32,38 @@ body:has(.map-post-layout) #footer {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.35rem 0.75rem 0.35rem 0.85rem;
+  padding: 0.5rem 1rem 0.55rem 0.75rem;
   border-bottom: 1px solid var(--c-border-color);
   background: var(--c-bg);
   flex-shrink: 0;
 }
 
+.map-post-header-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.map-post-title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
 .map-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  height: 28px;
-  padding: 0 0.55rem 0 0.38rem;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--c-border-color);
-  background: var(--c-surface);
+  border: none;
+  background: transparent;
   color: var(--fg-muted);
-  font-size: 0.76rem;
-  font-weight: 500;
   text-decoration: none;
   flex-shrink: 0;
-  white-space: nowrap;
   transition:
     color 0.16s ease,
-    border-color 0.16s ease,
     background-color 0.16s ease;
 }
 
@@ -65,47 +73,39 @@ body:has(.map-post-layout) #footer {
 
 .map-back-btn:hover {
   color: var(--fg-deeper);
-  border-color: var(--c-border-strong);
-  background: var(--c-surface-elevated);
+  background: var(--c-hover-bg);
 }
 
 .map-back-btn:hover svg {
   transform: translateX(-2px);
 }
 
-.map-post-header-left {
-  min-width: 0;
-  flex: 1;
-}
-
 .map-post-title {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.map-post-route {
-  margin: 0.15rem 0 0;
-  font-size: 0.75rem;
-  opacity: 0.4;
-  letter-spacing: 0.03em;
+  font-size: 1.08rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--fg-deeper);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .map-post-subtitle {
-  margin: 0.15rem 0 0;
-  font-size: 0.78rem;
-  opacity: 0.45;
+  margin: 0.12rem 0 0 1.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--fg-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-post-route-inline {
+  font-family: var(--font-sans);
+  color: var(--fg-muted);
 }
 
 /* Header 右侧按钮组 */
@@ -116,8 +116,7 @@ body:has(.map-post-layout) #footer {
   flex-shrink: 0;
 }
 
-.poster-trigger-btn,
-.toggle-journal-btn {
+.poster-trigger-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -133,23 +132,15 @@ body:has(.map-post-layout) #footer {
   white-space: nowrap;
 }
 
-.poster-trigger-btn:hover,
-.toggle-journal-btn:hover {
+.poster-trigger-btn:hover {
   border-color: var(--c-border-strong);
   background: var(--c-surface-elevated);
   color: var(--fg-deeper);
 }
 
-.poster-trigger-text,
-.toggle-journal-text {
+.poster-trigger-text {
   font-size: 0.74rem;
   font-weight: 500;
-}
-
-.toggle-journal-icon {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
 }
 
 /* === 轨迹海报导出弹窗 === */
@@ -646,20 +637,100 @@ body:has(.map-post-layout) #footer {
   font-variant-numeric: tabular-nums;
 }
 
-/* === 第三列：文章 === */
+/* === 第三列：文章 + 侧边 Handlebar 折叠把手 === */
+.map-post-journal-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  border-left: 1px solid var(--c-border-color);
+  background: var(--c-bg);
+}
+
+.journal-handlebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.journal-handlebar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: transparent;
+  transition: background-color 0.18s ease;
+}
+
+.journal-handlebar:hover::before {
+  background: color-mix(in srgb, var(--accent-color) 45%, transparent);
+}
+
+.journal-handlebar-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface-elevated);
+  color: var(--fg-muted);
+  box-shadow: var(--shadow-xs);
+  transition:
+    width 0.16s var(--ease-spring),
+    height 0.16s var(--ease-spring),
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.journal-handlebar:hover .journal-handlebar-pill {
+  width: 18px;
+  height: 52px;
+  color: var(--fg-deeper);
+  border-color: var(--accent-color);
+  background: var(--c-surface-elevated);
+}
+
+.journal-handlebar-chevron {
+  transition: transform 0.22s var(--ease-out-quart);
+}
+
+.journal-collapsed .journal-handlebar {
+  left: -2px;
+}
+
+.journal-collapsed .journal-handlebar-chevron {
+  transform: rotate(180deg);
+}
+
 .map-post-journal {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 1.5rem 1.75rem;
-  border-left: 1px solid var(--c-border-color);
   min-height: 0;
   /* 固定宽度，防止 grid 列收缩时文字重排 */
-  width: 420px;
-  min-width: 420px;
+  width: 400px;
+  min-width: 400px;
 }
 
 .journal-collapsed .map-post-journal {
   visibility: hidden;
+  pointer-events: none;
 }
 
 /* 打卡记录 */
@@ -742,11 +813,17 @@ body:has(.map-post-layout) #footer {
 
 /* Journal 内的标题层级调整（因为 h1 已在 header） */
 .journal h2 {
-  font-size: 1.25rem;
-  margin-top: 1.75rem;
+  font-size: 1.15rem;
+  margin-top: 1.5rem;
   margin-bottom: 0.75rem;
+  padding-top: 0;
   padding-bottom: 0.4rem;
+  border-top: none;
   border-bottom: 1px solid color-mix(in srgb, var(--c-border-color) 60%, transparent);
+}
+
+.journal h2:nth-of-type(2) {
+  margin-top: 0;
 }
 
 .journal h3 {
@@ -832,27 +909,19 @@ body:has(.map-post-layout) #footer {
   .map-post-header {
     order: -2;
     padding: 0.45rem 0.75rem;
-    gap: 0.55rem;
-  }
-
-  .map-back-btn {
-    padding: 0 0.45rem 0 0.32rem;
-  }
-
-  .map-back-text {
-    display: none;
-  }
-
-  .map-post-title {
-    font-size: 1rem;
+    gap: 0.5rem;
   }
 
   .map-post-subtitle {
+    margin-left: 0;
     font-size: 0.72rem;
   }
 
-  .toggle-journal-btn,
-  .poster-trigger-text {
+  .map-post-journal-wrap {
+    border-left: none;
+  }
+
+  .journal-handlebar {
     display: none;
   }
 

@@ -352,15 +352,12 @@ permalink: /hikes/
         <div class="hikes-map-stage">
             <div id="hikes-overview-map" class="hikes-overview-map"></div>
 
-            <div class="hikes-map-hud-top">
-                <span class="hikes-map-legend-item is-done">
-                    <span class="hikes-map-swatch"></span>已走
-                </span>
-                <span class="hikes-map-legend-item is-planned">
-                    <span class="hikes-map-swatch"></span>收藏
-                </span>
-                <span class="hikes-map-legend-sep" aria-hidden="true">·</span>
-                <span class="hikes-map-summary" id="hikes-map-summary">加载轨迹中…</span>
+            <div
+                class="hikes-map-hud-top"
+                id="hikes-map-hud-top"
+                hidden
+            >
+                <span class="hikes-map-summary" id="hikes-map-summary"></span>
             </div>
 
             <div class="hikes-map-controls">
@@ -376,16 +373,8 @@ permalink: /hikes/
                 <button
                     type="button"
                     class="hikes-map-ctrl-btn"
-                    id="hikes-map-fit-done"
-                    title="聚焦已走轨迹"
-                >
-                    已走视野
-                </button>
-                <button
-                    type="button"
-                    class="hikes-map-ctrl-btn"
                     id="hikes-map-fit-all"
-                    title="缩放至当前全部轨迹"
+                    title="在已走视野与全局视野之间切换"
                 >
                     全局
                 </button>
@@ -418,15 +407,12 @@ permalink: /hikes/
         {% if stats.skyline and stats.skyline.segments.length > 0 %}
         <div class="hikes-skyline" aria-label="累计海拔天际线">
             <div class="hikes-skyline-head">
-                <span class="hikes-skyline-title">
-                    <span>累计海拔天际线</span>
-                    <span class="hikes-skyline-cmp">↑{{ stats.totalElevation }} m {{ stats.skyline.comparison }}</span>
-                </span>
+                <span class="hikes-skyline-cmp">↑{{ stats.totalElevation }} m {{ stats.skyline.comparison }}</span>
                 <span
                     class="hikes-skyline-readout"
                     id="hikes-skyline-readout"
-                    data-default="{{ stats.completedRoutes }} 条山野轨迹连绵"
-                >{{ stats.completedRoutes }} 条山野轨迹连绵</span>
+                    data-default="{{ stats.completedRoutes }} 条山野轨迹"
+                >{{ stats.completedRoutes }} 条山野轨迹</span>
             </div>
             <svg
                 class="hikes-skyline-svg"
@@ -444,7 +430,7 @@ permalink: /hikes/
                         <stop
                             offset="0%"
                             stop-color="var(--success)"
-                            stop-opacity="0.28"
+                            stop-opacity="0.26"
                         />
                         <stop
                             offset="100%"
@@ -597,10 +583,10 @@ permalink: /hikes/
     const mapToggleBtn = document.getElementById('hikes-map-toggle');
     const mapPanel = document.getElementById('hikes-map-panel');
     const mapEl = document.getElementById('hikes-overview-map');
+    const mapHudTopEl = document.getElementById('hikes-map-hud-top');
     const mapSummaryEl = document.getElementById('hikes-map-summary');
     const mapHoverCard = document.getElementById('hikes-map-hover-card');
     const mapReplayBtn = document.getElementById('hikes-map-replay');
-    const mapFitDoneBtn = document.getElementById('hikes-map-fit-done');
     const mapFitAllBtn = document.getElementById('hikes-map-fit-all');
     const mapSatBtn = document.getElementById('hikes-map-sat');
     const skylineReadout = document.getElementById('hikes-skyline-readout');
@@ -747,6 +733,18 @@ permalink: /hikes/
         let activeMode = 'tracks';
         let highlightedTrack = null;
         let replayCancel = null;
+        let isGlobalScope = false;
+
+        function setHudBanner(text) {
+          if (!mapHudTopEl || !mapSummaryEl) return;
+          if (!text) {
+            mapHudTopEl.hidden = true;
+            mapSummaryEl.textContent = '';
+          } else {
+            mapSummaryEl.textContent = text;
+            mapHudTopEl.hidden = false;
+          }
+        }
 
         function stopReplay(restore = false) {
           if (replayCancel) {
@@ -758,6 +756,7 @@ permalink: /hikes/
             mapReplayBtn.setAttribute('aria-pressed', 'false');
             mapReplayBtn.textContent = '▶ 回顾';
           }
+          setHudBanner('');
           if (restore) {
             syncWithFilters(false);
           }
@@ -959,11 +958,10 @@ permalink: /hikes/
           });
 
           const doneCount = currentRoutes.filter(r => r.count > 0).length;
-          if (mapSummaryEl) {
-            mapSummaryEl.textContent = `${doneCount} 已走 · ${currentRoutes.length} 条轨迹`;
-          }
-          if (mapFitDoneBtn) {
-            mapFitDoneBtn.hidden = doneCount === 0 || state.status === 'planned';
+          isGlobalScope = false;
+          if (mapFitAllBtn) {
+            mapFitAllBtn.textContent = '全局';
+            mapFitAllBtn.classList.remove('is-active');
           }
           if (mapReplayBtn) {
             mapReplayBtn.hidden = doneCount === 0 || state.status === 'planned';
@@ -1041,8 +1039,8 @@ permalink: /hikes/
                 mapReplayBtn.classList.remove('is-active');
                 mapReplayBtn.setAttribute('aria-pressed', 'false');
                 mapReplayBtn.textContent = '▶ 回顾';
-                if (!cancelled && mapSummaryEl) {
-                  mapSummaryEl.textContent = `回顾完成 · ${doneRoutes.length} 条 · ${accDist.toFixed(1)} km · ↑${Math.round(accEle)} m`;
+                if (!cancelled) {
+                  setHudBanner(`回顾完成 · ${doneRoutes.length} 条 · ${accDist.toFixed(1)} km · ↑${Math.round(accEle)} m`);
                 }
                 return;
               }
@@ -1086,11 +1084,9 @@ permalink: /hikes/
                   headMarker.setPosition(headPos);
                 }
 
-                if (mapSummaryEl) {
-                  const curDist = accDist + routeDist * ratio;
-                  const curEle = accEle + routeEle * ratio;
-                  mapSummaryEl.textContent = `${route.date} · ${curDist.toFixed(1)} km · ↑${Math.round(curEle)} m`;
-                }
+                const curDist = accDist + routeDist * ratio;
+                const curEle = accEle + routeEle * ratio;
+                setHudBanner(`${route.date} · ${curDist.toFixed(1)} km · ↑${Math.round(curEle)} m`);
 
                 if (ratio < 1) {
                   rafId = requestAnimationFrame(tick);
@@ -1108,19 +1104,20 @@ permalink: /hikes/
           });
         }
 
-        if (mapFitDoneBtn) {
-          mapFitDoneBtn.addEventListener('click', () => {
-            if (replayCancel) stopReplay(false);
-            fitRoutes(currentRoutes, true);
-            renderOverlays('tracks');
-          });
-        }
-
         if (mapFitAllBtn) {
           mapFitAllBtn.addEventListener('click', () => {
-            fitRoutes(currentRoutes, false);
+            if (replayCancel) stopReplay(false);
+            const doneCount = currentRoutes.filter(r => r.count > 0).length;
+            if (doneCount > 0 && state.status !== 'planned') {
+              isGlobalScope = !isGlobalScope;
+            } else {
+              isGlobalScope = true;
+            }
+            fitRoutes(currentRoutes, !isGlobalScope);
             const { lngSpan, latSpan } = getGeoSpan(currentRoutes);
-            renderOverlays(lngSpan > 3 || latSpan > 2.5 ? 'clusters' : 'tracks');
+            renderOverlays(isGlobalScope && (lngSpan > 3 || latSpan > 2.5) ? 'clusters' : 'tracks');
+            mapFitAllBtn.textContent = isGlobalScope ? '已走' : '全局';
+            mapFitAllBtn.classList.toggle('is-active', isGlobalScope);
           });
         }
 
