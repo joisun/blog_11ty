@@ -373,7 +373,14 @@ tr:last-child td {
   animation-timing-function: var(--ease-out-quart);
 }
 
-/* Circular Theme Reveal: disable default crossfade while JS drives clip-path */
+/* Circular Theme Reveal: freeze element transitions so both snapshots are 100% crisp */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
+}
+
 html.theme-transitioning .site-header {
   view-transition-name: none;
 }
@@ -389,7 +396,15 @@ html.theme-transitioning::view-transition-old(root) {
 }
 
 html.theme-transitioning::view-transition-new(root) {
-  z-index: 2;
+  z-index: 9999;
+}
+
+html.theme-to-light::view-transition-old(root) {
+  z-index: 9999;
+}
+
+html.theme-to-light::view-transition-new(root) {
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
