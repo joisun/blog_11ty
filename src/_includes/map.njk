@@ -610,6 +610,9 @@ import { kml } from 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@6/+esm';
 
         elevationController = initElevationChart();
 
+        window.__hikeTrackPoints = trackPoints;
+        document.dispatchEvent(new CustomEvent('hike-track-ready', { detail: { points: trackPoints } }));
+
         // === 轨迹回放控制器 ===
         if (playbackBtn && trackPoints.length >= 2) {
             const iconPlay = playbackBtn.querySelector('.icon-play');

@@ -6,6 +6,7 @@ layout: base.njk
 {% set hikeCount = count | resolveHikeCount(hikeCheckins) %}
 {% set hikeLatestDate = page.date | resolveHikeLatestDate(hikeCheckins) %}
 {% set displayDuration = duration or (hikeCheckins[0].duration if hikeCheckins.length > 0 else '') %}
+{% set displaySteps = hikeCheckins[0].steps if (hikeCheckins.length > 0 and hikeCheckins[0].steps) else '' %}
 
 <div class="map-post-layout">
     <!-- 标题栏 -->
@@ -48,29 +49,67 @@ layout: base.njk
                 · {{ content | readingTime }}
             </p>
         </div>
-        <button
-            class="toggle-journal-btn"
-            aria-label="收起正文"
-            title="展开/收起正文"
-        >
-            <svg
-                class="toggle-journal-icon"
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+        <div class="map-post-header-actions">
+            <button
+                type="button"
+                class="poster-trigger-btn"
+                id="poster-open-btn"
+                aria-label="导出轨迹海报或贴纸"
+                title="导出轨迹海报 / 透明贴纸"
             >
-                <path d="M4 6h16"/>
-                <path d="M4 12h16"/>
-                <path d="M4 18h7"/>
-            </svg>
-            <span class="toggle-journal-text">收起正文</span>
-        </button>
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <rect
+                        width="18"
+                        height="18"
+                        x="3"
+                        y="3"
+                        rx="2"
+                        ry="2"
+                    />
+                    <circle
+                        cx="9"
+                        cy="9"
+                        r="2"
+                    />
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                <span class="poster-trigger-text">海报</span>
+            </button>
+            <button
+                class="toggle-journal-btn"
+                aria-label="收起正文"
+                title="展开/收起正文"
+            >
+                <svg
+                    class="toggle-journal-icon"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M4 6h16"/>
+                    <path d="M4 12h16"/>
+                    <path d="M4 18h7"/>
+                </svg>
+                <span class="toggle-journal-text">收起正文</span>
+            </button>
+        </div>
     </div>
 
     <!-- 第一列：地图 -->
@@ -123,6 +162,86 @@ layout: base.njk
     </div>
 </div>
 
+<!-- 轨迹海报 / 透明贴纸导出弹窗 -->
+<div
+    class="poster-modal"
+    id="poster-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="导出轨迹海报"
+    hidden
+    data-title="{{ title }}"
+    data-route="{{ route | join(' → ') if route else '' }}"
+    data-date="{{ hikeLatestDate | isoDate }}"
+    data-location="{{ location or '' }}"
+    data-count="{{ hikeCount }}"
+    data-distance="{{ distance or '' }}"
+    data-elevation="{{ elevation or '' }}"
+    data-duration="{{ displayDuration }}"
+    data-steps="{{ displaySteps }}"
+>
+    <div class="poster-backdrop" id="poster-backdrop"></div>
+    <div class="poster-dialog">
+        <div class="poster-dialog-header">
+            <div
+                class="poster-themes"
+                role="tablist"
+                aria-label="海报风格"
+            >
+                <button
+                    type="button"
+                    class="poster-theme-btn is-active"
+                    data-poster-theme="dark"
+                    role="tab"
+                    aria-selected="true"
+                >暗夜黑</button>
+                <button
+                    type="button"
+                    class="poster-theme-btn"
+                    data-poster-theme="light"
+                    role="tab"
+                    aria-selected="false"
+                >极简白</button>
+                <button
+                    type="button"
+                    class="poster-theme-btn"
+                    data-poster-theme="sticker"
+                    role="tab"
+                    aria-selected="false"
+                >透明贴纸</button>
+            </div>
+            <button
+                type="button"
+                class="poster-close-btn"
+                id="poster-close-btn"
+                aria-label="关闭"
+            >✕</button>
+        </div>
+
+        <div class="poster-preview-wrap" id="poster-preview-wrap">
+            <canvas
+                id="poster-canvas"
+                class="poster-canvas"
+                width="1080"
+                height="1350"
+            ></canvas>
+        </div>
+
+        <div class="poster-dialog-footer">
+            <button
+                type="button"
+                class="poster-action-btn"
+                id="poster-copy-btn"
+            >复制图片</button>
+            <button
+                type="button"
+                class="poster-action-btn is-primary"
+                id="poster-download-btn"
+            >下载 PNG</button>
+        </div>
+    </div>
+</div>
+
 <script>
   // 收起/展开文章
   const toggleBtn = document.querySelector('.toggle-journal-btn');
@@ -155,13 +274,350 @@ layout: base.njk
     });
   }
 
+  // 瑞士网格海报 / 透明轨迹贴纸导出器
+  (() => {
+    const openBtn = document.getElementById('poster-open-btn');
+    const modal = document.getElementById('poster-modal');
+    const backdrop = document.getElementById('poster-backdrop');
+    const closeBtn = document.getElementById('poster-close-btn');
+    const previewWrap = document.getElementById('poster-preview-wrap');
+    const canvas = document.getElementById('poster-canvas');
+    const copyBtn = document.getElementById('poster-copy-btn');
+    const downloadBtn = document.getElementById('poster-download-btn');
+    const themeBtns = [...document.querySelectorAll('[data-poster-theme]')];
+    if (!openBtn || !modal || !canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    let currentTheme = 'dark';
+
+    const meta = {
+      title: modal.dataset.title || '',
+      route: modal.dataset.route || '',
+      date: modal.dataset.date || '',
+      location: modal.dataset.location || '',
+      count: Number(modal.dataset.count || 0),
+      distance: modal.dataset.distance || '',
+      elevation: modal.dataset.elevation || '',
+      duration: modal.dataset.duration || '',
+      steps: modal.dataset.steps ? Number(modal.dataset.steps).toLocaleString('en-US') : '',
+    };
+
+    function eleColor(t) {
+      const clamped = Math.max(0, Math.min(1, t));
+      const stops = [[34, 197, 94], [245, 158, 11], [239, 68, 68]];
+      const scaled = clamped * 2;
+      const idx = Math.min(1, Math.floor(scaled));
+      const f = scaled - idx;
+      const c0 = stops[idx];
+      const c1 = stops[idx + 1];
+      return `rgb(${Math.round(c0[0] + (c1[0] - c0[0]) * f)}, ${Math.round(c0[1] + (c1[1] - c0[1]) * f)}, ${Math.round(c0[2] + (c1[2] - c0[2]) * f)})`;
+    }
+
+    function drawPoster(theme) {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const isSticker = theme === 'sticker';
+      const isDark = theme === 'dark' || isSticker;
+      const fgPrimary = isDark ? '#fafafa' : '#111113';
+      const fgMuted = isDark ? 'rgba(255, 255, 255, 0.58)' : '#71717a';
+      const fgSubtle = isDark ? 'rgba(255, 255, 255, 0.34)' : '#a1a1aa';
+      const hairline = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(24, 24, 27, 0.1)';
+      const pad = 80;
+
+      if (!isSticker) {
+        ctx.fillStyle = theme === 'dark' ? '#0b0c10' : '#fafaf9';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle topographic dot grid
+        ctx.fillStyle = theme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(24, 24, 27, 0.06)';
+        for (let gx = pad; gx <= W - pad; gx += 32) {
+          for (let gy = 170; gy <= 840; gy += 32) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      if (isSticker) {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 2;
+      } else {
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      }
+
+      // Top metadata row
+      ctx.font = '500 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = fgMuted;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      const topLeft = [meta.location, meta.date].filter(Boolean).join('  ·  ');
+      ctx.fillText(topLeft, pad, pad);
+
+      ctx.textAlign = 'right';
+      const statusText = meta.count === 0 ? 'BOOKMARKED' : (meta.count > 1 ? `COMPLETED ×${meta.count}` : 'COMPLETED');
+      ctx.fillStyle = meta.count > 0 ? '#22c55e' : fgMuted;
+      ctx.fillText(statusText, W - pad, pad);
+
+      // Top hairline
+      ctx.strokeStyle = hairline;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, 134);
+      ctx.lineTo(W - pad, 134);
+      ctx.stroke();
+
+      // Track centerpiece
+      const pts = window.__hikeTrackPoints || [];
+      const boxTop = 180;
+      const boxHeight = 640;
+      const boxLeft = pad + 24;
+      const boxWidth = W - (pad + 24) * 2;
+
+      if (pts.length >= 2) {
+        let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+        let minEle = Infinity, maxEle = -Infinity;
+        for (const p of pts) {
+          if (p.pos[0] < minLng) minLng = p.pos[0];
+          if (p.pos[0] > maxLng) maxLng = p.pos[0];
+          if (p.pos[1] < minLat) minLat = p.pos[1];
+          if (p.pos[1] > maxLat) maxLat = p.pos[1];
+          if (p.ele !== null) {
+            if (p.ele < minEle) minEle = p.ele;
+            if (p.ele > maxEle) maxEle = p.ele;
+          }
+        }
+
+        const midLatRad = ((minLat + maxLat) / 2) * Math.PI / 180;
+        const lngScale = Math.cos(midLatRad);
+        const spanX = Math.max(1e-6, (maxLng - minLng) * lngScale);
+        const spanY = Math.max(1e-6, maxLat - minLat);
+        const scale = Math.min(boxWidth / spanX, boxHeight / spanY);
+        const drawW = spanX * scale;
+        const drawH = spanY * scale;
+        const ox = boxLeft + (boxWidth - drawW) / 2;
+        const oy = boxTop + (boxHeight - drawH) / 2;
+
+        const project = p => [
+          ox + (p.pos[0] - minLng) * lngScale * scale,
+          oy + (maxLat - p.pos[1]) * scale,
+        ];
+
+        const hasEle = Number.isFinite(minEle) && maxEle > minEle;
+        const stride = Math.max(1, Math.floor(pts.length / 360));
+        const sampled = [];
+        for (let i = 0; i < pts.length; i += stride) sampled.push(pts[i]);
+        if (sampled[sampled.length - 1] !== pts[pts.length - 1]) sampled.push(pts[pts.length - 1]);
+
+        // Ambient glow behind track in dark/sticker modes
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (isDark) {
+          ctx.beginPath();
+          sampled.forEach((p, idx) => {
+            const [px, py] = project(p);
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.strokeStyle = isSticker ? 'rgba(255, 255, 255, 0.25)' : 'rgba(52, 211, 153, 0.22)';
+          ctx.lineWidth = 22;
+          ctx.stroke();
+        }
+
+        // Main colored track segments
+        ctx.lineWidth = 9;
+        for (let i = 1; i < sampled.length; i++) {
+          const prev = sampled[i - 1];
+          const curr = sampled[i];
+          const [x0, y0] = project(prev);
+          const [x1, y1] = project(curr);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          if (isSticker) {
+            ctx.strokeStyle = '#ffffff';
+          } else if (hasEle && curr.ele !== null) {
+            ctx.strokeStyle = eleColor((curr.ele - minEle) / (maxEle - minEle));
+          } else {
+            ctx.strokeStyle = '#22c55e';
+          }
+          ctx.stroke();
+        }
+
+        // Start & end markers
+        const [sx, sy] = project(sampled[0]);
+        const [ex, ey] = project(sampled[sampled.length - 1]);
+        ctx.fillStyle = isDark ? '#0b0c10' : '#fafaf9';
+        ctx.strokeStyle = isSticker ? '#ffffff' : '#22c55e';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isSticker ? '#ffffff' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Miniature elevation sparkline
+        if (hasEle) {
+          const sparkTop = 1090;
+          const sparkH = 74;
+          const totalDist = pts[pts.length - 1].dist || 1;
+          ctx.save();
+          const grad = ctx.createLinearGradient(0, sparkTop, 0, sparkTop + sparkH);
+          grad.addColorStop(0, isSticker ? 'rgba(255,255,255,0.28)' : 'rgba(34,197,94,0.26)');
+          grad.addColorStop(1, 'rgba(34,197,94,0)');
+
+          ctx.beginPath();
+          sampled.forEach((p, idx) => {
+            const x = pad + (p.dist / totalDist) * (W - pad * 2);
+            const y = sparkTop + (1 - ((p.ele ?? minEle) - minEle) / (maxEle - minEle)) * sparkH;
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = isSticker ? 'rgba(255,255,255,0.85)' : '#22c55e';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.lineTo(W - pad, sparkTop + sparkH);
+          ctx.lineTo(pad, sparkTop + sparkH);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Lower section: title & route
+      ctx.strokeStyle = hairline;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, 868);
+      ctx.lineTo(W - pad, 868);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = fgPrimary;
+      ctx.font = '700 54px -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif';
+      ctx.fillText(meta.title, pad, 902);
+
+      if (meta.route) {
+        ctx.fillStyle = fgMuted;
+        ctx.font = '400 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(meta.route, pad, 972);
+      }
+
+      // Metrics row
+      const metrics = [];
+      if (meta.distance) metrics.push({ label: 'DISTANCE', value: `${meta.distance} km` });
+      if (meta.elevation) metrics.push({ label: 'ELEVATION', value: `↑${meta.elevation} m` });
+      if (meta.duration) metrics.push({ label: 'DURATION', value: meta.duration });
+      if (meta.steps) metrics.push({ label: 'STEPS', value: meta.steps });
+
+      if (metrics.length > 0) {
+        const colW = (W - pad * 2) / metrics.length;
+        metrics.forEach((m, idx) => {
+          const x = pad + idx * colW;
+          ctx.font = '500 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = fgSubtle;
+          ctx.fillText(m.label, x, 1020);
+          ctx.font = '600 30px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = fgPrimary;
+          ctx.fillText(m.value, x, 1046);
+        });
+      }
+
+      // Footer signature stamp
+      ctx.font = '500 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = fgSubtle;
+      ctx.textAlign = 'left';
+      ctx.fillText('JOISUN / HIKES', pad, H - pad - 24);
+      ctx.textAlign = 'right';
+      ctx.fillText('sunzy.site', W - pad, H - pad - 24);
+    }
+
+    function openPoster() {
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      previewWrap.classList.toggle('is-checker', currentTheme === 'sticker');
+      drawPoster(currentTheme);
+    }
+
+    function closePoster() {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    openBtn.addEventListener('click', openPoster);
+    backdrop.addEventListener('click', closePoster);
+    closeBtn.addEventListener('click', closePoster);
+
+    themeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.posterTheme;
+        themeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        previewWrap.classList.toggle('is-checker', currentTheme === 'sticker');
+        drawPoster(currentTheme);
+      });
+    });
+
+    document.addEventListener('hike-track-ready', () => {
+      if (!modal.hidden) drawPoster(currentTheme);
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `${meta.title || 'hike'}-${currentTheme}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    copyBtn.addEventListener('click', () => {
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        copyBtn.textContent = '请使用下载 PNG';
+        setTimeout(() => { copyBtn.textContent = '复制图片'; }, 1600);
+        return;
+      }
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => {
+          copyBtn.textContent = '已复制 ✓';
+          setTimeout(() => { copyBtn.textContent = '复制图片'; }, 1600);
+        }).catch(() => {
+          copyBtn.textContent = '复制失败，请下载';
+          setTimeout(() => { copyBtn.textContent = '复制图片'; }, 1600);
+        });
+      }, 'image/png');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) {
+        e.preventDefault();
+        closePoster();
+      }
+    });
+  })();
+
   document.addEventListener("keyup", (e) => {
     if (e.target.nodeName !== "BODY") return;
     if (e.key === "Backspace") {
       if (window.history.length > 1) {
         window.history.back();
       } else {
-        window.location.assign('/');
+        window.location.assign('/hikes/');
       }
     }
   });

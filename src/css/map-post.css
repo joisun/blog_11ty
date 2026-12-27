@@ -108,27 +108,42 @@ body:has(.map-post-layout) #footer {
   letter-spacing: 0.01em;
 }
 
-/* Toggle 按钮 — 在 header 右侧 */
+/* Header 右侧按钮组 */
+.map-post-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.poster-trigger-btn,
 .toggle-journal-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: none;
+  height: 28px;
+  background: var(--c-surface);
   border: 1px solid var(--c-border-color);
-  border-radius: 4px;
-  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  padding: 0 0.55rem;
   cursor: pointer;
-  color: inherit;
-  transition: all 0.15s;
+  color: var(--fg-muted);
+  transition: all 0.16s ease;
   flex-shrink: 0;
-  opacity: 0.5;
   white-space: nowrap;
 }
 
+.poster-trigger-btn:hover,
 .toggle-journal-btn:hover {
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-  opacity: 1;
+  border-color: var(--c-border-strong);
+  background: var(--c-surface-elevated);
+  color: var(--fg-deeper);
+}
+
+.poster-trigger-text,
+.toggle-journal-text {
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 
 .toggle-journal-icon {
@@ -137,8 +152,157 @@ body:has(.map-post-layout) #footer {
   height: 14px;
 }
 
-.toggle-journal-text {
-  font-size: 0.7rem;
+/* === 轨迹海报导出弹窗 === */
+.poster-modal[hidden] {
+  display: none;
+}
+
+.poster-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.poster-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 9, 11, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.poster-dialog {
+  position: relative;
+  width: min(440px, 94vw);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface-elevated);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.poster-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--c-border-color);
+}
+
+.poster-themes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.18rem;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-color);
+}
+
+.poster-theme-btn {
+  padding: 0.22rem 0.6rem;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.poster-theme-btn.is-active {
+  background: var(--c-surface-elevated);
+  color: var(--fg-deeper);
+  box-shadow: var(--shadow-xs);
+}
+
+.poster-close-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.poster-close-btn:hover {
+  background: var(--c-hover-bg);
+  color: var(--fg-deeper);
+}
+
+.poster-preview-wrap {
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+.poster-preview-wrap.is-checker {
+  background-color: #1c1c22;
+  background-image:
+    linear-gradient(45deg, #27272f 25%, transparent 25%),
+    linear-gradient(-45deg, #27272f 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #27272f 75%),
+    linear-gradient(-45deg, transparent 75%, #27272f 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.poster-canvas {
+  width: 100%;
+  max-height: 62dvh;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.poster-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-top: 1px solid var(--c-border-color);
+}
+
+.poster-action-btn {
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--fg-deep);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.poster-action-btn:hover {
+  background: var(--c-hover-bg);
+}
+
+.poster-action-btn.is-primary {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: var(--c-bg);
+}
+
+.poster-action-btn.is-primary:hover {
+  opacity: 0.9;
 }
 
 /* === 第一列：地图 === */
@@ -687,7 +851,8 @@ body:has(.map-post-layout) #footer {
     font-size: 0.72rem;
   }
 
-  .toggle-journal-btn {
+  .toggle-journal-btn,
+  .poster-trigger-text {
     display: none;
   }
 
